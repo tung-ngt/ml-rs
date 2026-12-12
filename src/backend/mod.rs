@@ -1,10 +1,12 @@
 use crate::{
     backend::{device::Device, device_tensor::DeviceTensor},
     tensor::temp::{
-        datatype::{DataType, FromDataType, LossyFromDataType},
+        datatype::{DataType, FromDataType, LossyFromDataType, Zero},
         Tensor,
     },
 };
+
+use std::ops;
 
 pub mod cpu;
 pub mod device;
@@ -23,18 +25,21 @@ where
     type Device: Device;
 
     fn add<const D: usize, T>(
-        a_tensor: &Tensor<D, T, Self>,
-        b_tensor: &Tensor<D, T, Self>,
+        _a_tensor: &Tensor<D, T, Self>,
+        _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType;
+        T: DataType + ops::Add<Output = T> + Default,
+    {
+        unimplemented!()
+    }
 
     fn sub<const D: usize, T>(
         _a_tensor: &Tensor<D, T, Self>,
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Sub<Output = T> + Default,
     {
         unimplemented!()
     }
@@ -44,7 +49,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Mul<Output = T> + Default,
     {
         unimplemented!()
     }
@@ -54,7 +59,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Div<Output = T> + Default,
     {
         unimplemented!()
     }
@@ -64,56 +69,50 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> bool
     where
-        T: DataType,
+        T: DataType + PartialEq,
     {
         unimplemented!()
     }
 
     fn scale<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _scaler: T) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Mul<Output = T> + Default,
     {
         unimplemented!()
     }
 
     fn add_value<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _value: T) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Add<Output = T> + Default,
     {
         unimplemented!()
     }
 
     fn value_sub<const D: usize, T>(_value: T, _tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Sub<Output = T> + Default,
     {
         unimplemented!()
     }
 
     fn value_div<const D: usize, T>(_value: T, _tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Div<Output = T> + Default,
     {
         unimplemented!()
     }
 
-    fn powf<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _value: f32) -> Tensor<D, T, Self>
-    where
-        T: DataType,
-    {
+    fn powf<const D: usize>(_tensor: &Tensor<D, f32, Self>, _value: f32) -> Tensor<D, f32, Self> {
         unimplemented!()
     }
 
-    fn powi<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _value: i32) -> Tensor<D, T, Self>
-    where
-        T: DataType,
-    {
+    fn powi<const D: usize>(_tensor: &Tensor<D, f32, Self>, _value: i32) -> Tensor<D, f32, Self> {
         unimplemented!()
     }
 
     fn apply<const D: usize, T, M>(_tensor: &Tensor<D, T, Self>, _map: M) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + Default,
         M: Fn(T) -> T,
     {
         unimplemented!()
@@ -121,7 +120,7 @@ where
 
     fn apply_mut<const D: usize, T, M>(_tensor: &Tensor<D, T, Self>, _map: M) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + Default,
         M: FnMut(T) -> T,
     {
         unimplemented!()
@@ -132,35 +131,41 @@ where
         _new_dims: &[usize; D],
     ) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + Default,
     {
         unimplemented!()
     }
 
     fn sum<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType,
+        T: DataType + Zero + ops::Add<Output = T>,
     {
         unimplemented!()
     }
 
     fn mean<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType,
+        T: DataType + Zero + ops::Add<Output = T> + ops::Div<usize, Output = T>,
     {
         unimplemented!()
     }
 
-    fn std<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
+    fn var<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType,
+        T: DataType
+            + Zero
+            + ops::Add<Output = T>
+            + ops::Div<usize, Output = T>
+            + ops::Neg<Output = T>
+            + ops::Mul<Output = T>
+            + Default,
     {
         unimplemented!()
     }
 
     fn sum_dim<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _dim: usize) -> Tensor<D, T, Self>
     where
-        T: DataType,
+        T: DataType + ops::Add<Output = T> + Default,
     {
         unimplemented!()
     }

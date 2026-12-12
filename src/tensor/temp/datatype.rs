@@ -75,17 +75,6 @@ where
     }
 }
 
-impl<const D: usize, T, B> ops::Add for &Tensor<D, T, B>
-where
-    T: DataType,
-    B: Backend,
-{
-    type Output = Tensor<D, T, B>;
-    fn add(self, b_tensor: Self) -> Self::Output {
-        Tensor::<D, T, B>::add(self, b_tensor)
-    }
-}
-
 impl<const D: usize, B> ops::Mul<&Tensor<D, f32, B>> for f32
 where
     B: Backend,

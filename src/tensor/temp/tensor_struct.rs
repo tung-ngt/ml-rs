@@ -37,8 +37,7 @@ where
         strides
     }
 
-    pub fn flat_to_nd_index(flat_index: usize, shape: &[usize; D]) -> [usize; D] {
-        let strides = Self::get_strides(shape);
+    pub fn flat_to_nd_index(flat_index: usize, strides: &[usize; D]) -> [usize; D] {
         let mut nd_index = [0; D];
         let mut remaining = flat_index;
         for (d, dim) in strides.iter().enumerate() {
