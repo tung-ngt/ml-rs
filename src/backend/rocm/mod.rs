@@ -26,7 +26,7 @@ impl Backend for ROCm {
     fn add<const D: usize, T: DataType>(
         _a_tensor: &Tensor<D, T, Self>,
         _b_tensor: &Tensor<D, T, Self>,
-    ) {
+    ) -> Tensor<D, T, Self> {
         unimplemented!()
     }
 

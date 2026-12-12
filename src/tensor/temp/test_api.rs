@@ -1,4 +1,7 @@
-use crate::backend::{cpu::CPU, rocm::ROCm, temp_tensor::Tensor};
+use crate::{
+    backend::{cpu::CPU, rocm::ROCm},
+    tensor::temp::Tensor,
+};
 
 #[allow(unused)]
 fn test() {
@@ -13,7 +16,7 @@ fn test() {
 
     let b_rocm = b.to(&a.device.clone());
 
-    a.add(&b_rocm);
+    &a + &b_rocm;
 
     //
     c.add(&d.cast_lossy());

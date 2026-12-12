@@ -90,10 +90,6 @@ where
     T: DataType,
     B: Backend,
 {
-    pub fn add(&self, other: &Self) {
-        B::add(self, other)
-    }
-
     pub fn to<TargetBackend>(
         &self,
         target_device: &TargetBackend::Device,

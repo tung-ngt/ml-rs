@@ -18,7 +18,10 @@ impl Backend for CPU {
 
     type Device = CPUDevice;
 
-    fn add<const D: usize, T>(_a_tensor: &Tensor<D, T, Self>, _b_tensor: &Tensor<D, T, Self>)
+    fn add<const D: usize, T>(
+        _a_tensor: &Tensor<D, T, Self>,
+        _b_tensor: &Tensor<D, T, Self>,
+    ) -> Tensor<D, T, Self>
     where
         T: DataType,
     {
