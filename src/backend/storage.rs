@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::tensor::temp::datatype::{DataType, One, Zero};
+use crate::tensor::temp::datatype::DataType;
 
-pub trait DeviceTensor<T>
+pub trait Storage<T>
 where
     T: DataType,
 {
@@ -13,34 +13,10 @@ where
         G: FnMut() -> T;
 
     fn index(&self, flat_index: usize) -> &T;
-}
 
-pub trait DeviceTensorDefault<T>
-where
-    T: DataType + Default,
-    Self: DeviceTensor<T>,
-{
     fn default(size: usize) -> Self;
     fn empty() -> Self;
-}
-
-pub trait DeviceTensorZero<T>
-where
-    T: DataType + Zero,
-{
     fn zeros(size: usize) -> Self;
-}
-
-pub trait DeviceTensorOne<T>
-where
-    T: DataType + One,
-{
     fn ones(size: usize) -> Self;
-}
-
-pub trait DeviceTensorIdentity<T>
-where
-    T: DataType + One + Zero,
-{
     fn identity(size: usize) -> Self;
 }

@@ -1,6 +1,6 @@
 use std::ops;
 
-use crate::{backend::Backend, tensor::temp::Tensor};
+use crate::{backend::tensor::math_ops::MathOps, tensor::temp::Tensor};
 
 pub trait DataType
 where
@@ -126,7 +126,7 @@ where
 
 impl<const D: usize, B> ops::Mul<&Tensor<D, f32, B>> for f32
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn mul(self, tensor: &Tensor<D, f32, B>) -> Self::Output {
@@ -136,7 +136,7 @@ where
 
 impl<const D: usize, B> ops::Div<&Tensor<D, f32, B>> for f32
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn div(self, tensor: &Tensor<D, f32, B>) -> Self::Output {
@@ -146,7 +146,7 @@ where
 
 impl<const D: usize, B> ops::Add<&Tensor<D, f32, B>> for f32
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn add(self, tensor: &Tensor<D, f32, B>) -> Self::Output {
@@ -156,7 +156,7 @@ where
 
 impl<const D: usize, B> ops::Sub<&Tensor<D, f32, B>> for f32
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn sub(self, tensor: &Tensor<D, f32, B>) -> Self::Output {

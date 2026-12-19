@@ -1,14 +1,7 @@
 use std::{ops, sync::Arc};
 
 use crate::{
-    backend::{
-        device_tensor::{
-            DeviceTensor, DeviceTensorDefault, DeviceTensorIdentity, DeviceTensorOne,
-            DeviceTensorZero,
-        },
-        to_backend::ToBackEnd,
-        Backend,
-    },
+    backend::{storage::Storage, tensor::casting::Casting, to_backend::ToBackEnd, Backend},
     tensor::temp::datatype::{DataType, FromDataType, LossyFromDataType, One, Zero},
 };
 
@@ -17,7 +10,7 @@ where
     T: DataType,
     B: Backend,
 {
-    pub(crate) storage: B::DeviceTensor<T>,
+    pub(crate) storage: B::Storage<T>,
     pub(crate) device: B::Device,
     pub(crate) offset: usize,
     pub(crate) strides: [usize; D],
@@ -87,7 +80,7 @@ where
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: Casting,
 {
     pub fn to<TargetBackend>(
         &self,
@@ -99,7 +92,13 @@ where
     {
         ToBackEnd::to(self, target_device)
     }
+}
 
+impl<const D: usize, T, B> Tensor<D, T, B>
+where
+    T: DataType,
+    B: Casting,
+{
     pub fn cast<OutType>(&self) -> Tensor<D, OutType, B>
     where
         OutType: DataType + FromDataType<T>,
@@ -119,7 +118,6 @@ impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + Default,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorDefault<T>,
 {
     pub fn default(shape: &[usize; D]) -> Self {
         let mut size = shape[0];
@@ -130,7 +128,7 @@ where
         assert!(size > 0, "Number of dimensions must be greater than 0");
 
         Tensor {
-            storage: B::DeviceTensor::default(size),
+            storage: B::Storage::default(size),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(shape),
@@ -142,7 +140,7 @@ where
         let strides = [1; D];
         let shape = [1; D];
         Tensor {
-            storage: B::DeviceTensor::empty(),
+            storage: B::Storage::empty(),
             device: B::Device::default(),
             offset: 0,
             strides,
@@ -155,7 +153,6 @@ impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + Zero,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorZero<T>,
 {
     pub fn zeros(shape: &[usize; D]) -> Self {
         let mut size = shape[0];
@@ -166,7 +163,7 @@ where
         assert!(size > 0, "Number of dimensions must be greater than 0");
 
         Self {
-            storage: B::DeviceTensor::zeros(size),
+            storage: B::Storage::zeros(size),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(shape),
@@ -179,7 +176,6 @@ impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + One,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorOne<T>,
 {
     pub fn ones(shape: &[usize; D]) -> Self {
         let mut size = shape[0];
@@ -189,7 +185,7 @@ where
         }
         assert!(size > 0, "Number of dimensions must be greater than 0");
         Self {
-            storage: B::DeviceTensor::ones(size),
+            storage: B::Storage::ones(size),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(shape),
@@ -202,7 +198,6 @@ impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     pub fn with_data(
         shape: &[usize; D],
@@ -211,7 +206,7 @@ where
         data: Arc<[T]>,
     ) -> Self {
         Self {
-            storage: B::DeviceTensor::with_data(data),
+            storage: B::Storage::with_data(data),
             device: B::Device::default(),
             offset,
             strides: *strides,
@@ -228,7 +223,7 @@ where
         assert!(size > 0, "Number of dimensions must be greater than 0");
 
         Self {
-            storage: B::DeviceTensor::filled(size, value),
+            storage: B::Storage::filled(size, value),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(shape),
@@ -248,7 +243,7 @@ where
         assert!(size > 0, "Number of dimensions must be greater than 0");
 
         Self {
-            storage: B::DeviceTensor::random(size, random_generator),
+            storage: B::Storage::random(size, random_generator),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(shape),
@@ -261,12 +256,11 @@ impl<T, B> Tensor<1, T, B>
 where
     T: DataType + Default,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorDefault<T>,
 {
     pub fn vector_default(size: usize) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::default(size),
+            storage: B::Storage::default(size),
             device: B::Device::default(),
             offset: 0,
             strides: [1],
@@ -279,12 +273,11 @@ impl<T, B> Tensor<1, T, B>
 where
     T: DataType + Zero,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorZero<T>,
 {
     pub fn vector_zeros(size: usize) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::zeros(size),
+            storage: B::Storage::zeros(size),
             device: B::Device::default(),
             offset: 0,
             strides: [1],
@@ -297,12 +290,11 @@ impl<T, B> Tensor<1, T, B>
 where
     T: DataType + One,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorOne<T>,
 {
     pub fn vector_ones(size: usize) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::ones(size),
+            storage: B::Storage::ones(size),
             device: B::Device::default(),
             offset: 0,
             strides: [1],
@@ -315,12 +307,11 @@ impl<T, B> Tensor<1, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     pub fn vector_with_data(size: usize, stride: usize, offset: usize, data: Arc<[T]>) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::with_data(data),
+            storage: B::Storage::with_data(data),
             device: B::Device::default(),
             offset,
             strides: [stride],
@@ -331,7 +322,7 @@ where
     pub fn vector_filled(size: usize, value: T) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::filled(size, value),
+            storage: B::Storage::filled(size, value),
             device: B::Device::default(),
             offset: 0,
             strides: [1],
@@ -345,7 +336,7 @@ where
     {
         assert!(size > 0, "Size must be greater than 0");
         Self {
-            storage: B::DeviceTensor::random(size, random_generator),
+            storage: B::Storage::random(size, random_generator),
             device: B::Device::default(),
             offset: 0,
             strides: [1],
@@ -358,13 +349,12 @@ impl<T, B> Tensor<2, T, B>
 where
     T: DataType + One + Zero,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorIdentity<T>,
 {
     pub fn identity(size: usize) -> Self {
         assert!(size > 0, "Size must be greater than 0");
         let shape = [size, size];
         Self {
-            storage: B::DeviceTensor::identity(size),
+            storage: B::Storage::identity(size),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -377,14 +367,13 @@ impl<T, B> Tensor<2, T, B>
 where
     T: DataType + Zero,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorZero<T>,
 {
     pub fn matrix_zeros(rows: usize, cols: usize) -> Self {
         assert!(rows > 0, "Rows must be greater than 0");
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::zeros(rows * cols),
+            storage: B::Storage::zeros(rows * cols),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -397,14 +386,13 @@ impl<T, B> Tensor<2, T, B>
 where
     T: DataType + Default,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorDefault<T>,
 {
     pub fn matrix_default(rows: usize, cols: usize) -> Self {
         assert!(rows > 0, "Rows must be greater than 0");
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::default(rows * cols),
+            storage: B::Storage::default(rows * cols),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -417,14 +405,13 @@ impl<T, B> Tensor<2, T, B>
 where
     T: DataType + One,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensorOne<T>,
 {
     pub fn matrix_ones(rows: usize, cols: usize) -> Self {
         assert!(rows > 0, "Rows must be greater than 0");
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::ones(rows * cols),
+            storage: B::Storage::ones(rows * cols),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -437,7 +424,6 @@ impl<T, B> Tensor<2, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     pub fn matrix_with_data(
         rows: usize,
@@ -450,7 +436,7 @@ where
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::with_data(data),
+            storage: B::Storage::with_data(data),
             device: B::Device::default(),
             offset,
             strides: *strides,
@@ -463,7 +449,7 @@ where
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::filled(rows * cols, value),
+            storage: B::Storage::filled(rows * cols, value),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -479,7 +465,7 @@ where
         assert!(cols > 0, "Cols must be greater than 0");
         let shape = [rows, cols];
         Self {
-            storage: B::DeviceTensor::random(rows * cols, random_generator),
+            storage: B::Storage::random(rows * cols, random_generator),
             device: B::Device::default(),
             offset: 0,
             strides: Self::get_strides(&shape),
@@ -492,7 +478,6 @@ impl<const D: usize, T, B> ops::Index<&[usize; D]> for Tensor<D, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     type Output = T;
 
@@ -516,7 +501,6 @@ impl<T, B> ops::Index<usize> for Tensor<1, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     type Output = T;
 
@@ -536,7 +520,6 @@ impl<T, B> ops::Index<(usize, usize)> for Tensor<2, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     type Output = T;
 
@@ -563,7 +546,6 @@ impl<T, B> ops::Index<(usize, usize, usize)> for Tensor<3, T, B>
 where
     T: DataType,
     B: Backend,
-    B::DeviceTensor<T>: DeviceTensor<T>,
 {
     type Output = T;
 
@@ -596,7 +578,7 @@ where
 
 #[cfg(test)]
 mod tensor_tests {
-    use crate::backend::{cpu::CPU, temp_tensor::Tensor};
+    use crate::{backend::cpu::CPU, tensor::temp::Tensor};
 
     #[test]
     fn new_zeros() {

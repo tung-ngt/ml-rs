@@ -1,7 +1,7 @@
 use std::ops;
 
 use crate::{
-    backend::Backend,
+    backend::tensor::math_ops::MathOps,
     tensor::temp::{
         datatype::{DataType, FromDataType},
         Tensor,
@@ -11,7 +11,7 @@ use crate::{
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + ops::Add<Output = T> + Default,
-    B: Backend,
+    B: MathOps,
 {
     pub fn add(&self, b_tensor: &Self) -> Self {
         let a_tensor = self;
@@ -123,7 +123,7 @@ where
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + FromDataType<usize>,
-    B: Backend,
+    B: MathOps,
 {
     pub fn mean(&self) -> T {
         B::mean(self)
@@ -133,7 +133,7 @@ where
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + ops::Neg<Output = T> + FromDataType<usize>,
-    B: Backend,
+    B: MathOps,
 {
     pub fn var(&self) -> T {
         B::var(self)
@@ -142,7 +142,7 @@ where
 
 impl<const D: usize, B> Tensor<D, f32, B>
 where
-    B: Backend,
+    B: MathOps,
 {
     pub fn powf(&self, value: f32) -> Self {
         B::powf(self, value)
@@ -156,7 +156,7 @@ where
 impl<T, B> Tensor<2, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     pub fn row_add(&self, vector: &Tensor<1, T, B>) -> Tensor<2, T, B> {
         let matrix = self;
@@ -226,7 +226,7 @@ where
 impl<T, B> Tensor<1, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     pub fn dot(&self, b_vector: &Tensor<1, T, B>) -> Tensor<1, T, B> {
         let a_vector = self;
@@ -251,7 +251,7 @@ where
 impl<T, B> Tensor<2, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     pub fn matmul(&self, b_matrix: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         let a_matrix = self;
@@ -300,7 +300,7 @@ where
 impl<T, B> Tensor<3, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     pub fn batch_matmul(&self, b_matrix: &Tensor<2, T, B>) -> Tensor<3, T, B> {
         let batch_matrices = self;
@@ -321,7 +321,7 @@ where
 impl<T, B> ops::Mul for &Tensor<2, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<2, T, B>;
     fn mul(self, b_tensor: Self) -> Self::Output {
@@ -332,7 +332,7 @@ where
 impl<T, B> ops::Mul for &Tensor<1, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<1, T, B>;
     fn mul(self, b_vector: Self) -> Self::Output {
@@ -343,7 +343,7 @@ where
 impl<const D: usize, T, B> ops::Add for &Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn add(self, b_tensor: Self) -> Self::Output {
@@ -354,7 +354,7 @@ where
 impl<const D: usize, T, B> ops::Sub for &Tensor<D, T, B>
 where
     T: DataType + ops::Sub<Output = T> + Default,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn sub(self, b_tensor: Self) -> Self::Output {
@@ -365,7 +365,7 @@ where
 impl<const D: usize, T, B> ops::Mul<T> for &Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn mul(self, scaler: T) -> Self::Output {
@@ -376,7 +376,7 @@ where
 impl<const D: usize, T, B> ops::Div<T> for &Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn div(self, scaler: T) -> Self::Output {
@@ -387,7 +387,7 @@ where
 impl<const D: usize, T, B> ops::Add<T> for &Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn add(self, value: T) -> Self::Output {
@@ -398,7 +398,7 @@ where
 impl<const D: usize, T, B> ops::Sub<T> for &Tensor<D, T, B>
 where
     T: DataType + ops::Neg<Output = T>,
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, T, B>;
     fn sub(self, value: T) -> Self::Output {
@@ -408,7 +408,7 @@ where
 
 impl<const D: usize, B> ops::BitXor<f32> for &Tensor<D, f32, B>
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn bitxor(self, value: f32) -> Self::Output {
@@ -418,7 +418,7 @@ where
 
 impl<const D: usize, B> ops::BitXor<i32> for &Tensor<D, f32, B>
 where
-    B: Backend,
+    B: MathOps,
 {
     type Output = Tensor<D, f32, B>;
     fn bitxor(self, value: i32) -> Self::Output {
@@ -429,7 +429,7 @@ where
 impl<const D: usize, T, B> PartialEq for Tensor<D, T, B>
 where
     T: DataType,
-    B: Backend,
+    B: MathOps,
 {
     fn eq(&self, other: &Self) -> bool {
         Tensor::equals(self, other)
