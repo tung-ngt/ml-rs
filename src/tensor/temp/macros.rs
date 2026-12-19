@@ -11,7 +11,7 @@ macro_rules! temp_tensor {
     ($($shape:expr),+ => [$($a:expr),+] ) => {{
         let shape: [usize; temp_tensor!(@count_ele; $($shape),+)] = [$($shape),+];
         let strides = $crate::tensor::Tensor::get_strides(&shape);
-        let data: Vec<f32> = vec![$($a),+];
+        let data = vec![$($a),+];
         const {
             assert!(
                 temp_tensor!(@count_ele_dims; $($shape),+) == temp_tensor!(@count_ele; $($a),+),
