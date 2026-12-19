@@ -3,7 +3,7 @@ use std::ops;
 use crate::{
     backend::Backend,
     tensor::temp::{
-        datatype::{DataType, FromDataType, One, Zero},
+        datatype::{DataType, FromDataType},
         Tensor,
     },
 };
@@ -25,13 +25,7 @@ where
 
         B::add(a_tensor, b_tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Sub<Output = T> + Default,
-    B: Backend,
-{
     pub fn sub(&self, b_tensor: &Self) -> Self {
         let a_tensor = self;
         let a_shape = a_tensor.shape();
@@ -44,13 +38,7 @@ where
 
         B::sub(a_tensor, b_tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Mul<Output = T> + Default,
-    B: Backend,
-{
     pub fn mul_elem(&self, b_tensor: &Self) -> Self {
         let a_tensor = self;
         let a_shape = a_tensor.shape();
@@ -63,13 +51,7 @@ where
 
         B::mul_elem(a_tensor, b_tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Div<Output = T> + Default,
-    B: Backend,
-{
     pub fn div_elem(&self, b_tensor: &Self) -> Self {
         let a_tensor = self;
         let a_shape = a_tensor.shape();
@@ -82,13 +64,7 @@ where
 
         B::div_elem(a_tensor, b_tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + PartialEq,
-    B: Backend,
-{
     pub fn equals(&self, b_tensor: &Self) -> bool {
         let a_tensor = self;
         let a_shape = a_tensor.shape();
@@ -100,66 +76,23 @@ where
 
         B::equals(a_tensor, b_tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Mul<Output = T> + Default,
-    B: Backend,
-{
     pub fn scale(&self, scaler: T) -> Self {
         B::scale(self, scaler)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Add<Output = T> + Default,
-    B: Backend,
-{
     pub fn add_value(&self, value: T) -> Self {
         B::add_value(self, value)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Sub<Output = T> + Default,
-    B: Backend,
-{
     pub fn value_sub(value: T, tensor: &Self) -> Self {
         B::value_sub(value, tensor)
     }
-}
 
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + ops::Div<Output = T> + Default,
-    B: Backend,
-{
     pub fn value_div(value: T, tensor: &Self) -> Self {
         B::value_div(value, tensor)
     }
-}
 
-impl<const D: usize, B> Tensor<D, f32, B>
-where
-    B: Backend,
-{
-    pub fn powf(&self, value: f32) -> Self {
-        B::powf(self, value)
-    }
-
-    pub fn powi(&self, value: i32) -> Self {
-        B::powi(self, value)
-    }
-}
-
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + Default,
-    B: Backend,
-{
     pub fn apply<M>(&self, map: M) -> Self
     where
         M: Fn(T) -> T,
@@ -177,16 +110,16 @@ where
     pub fn transpose(&self, new_dims: &[usize; D]) -> Self {
         B::transpose(self, new_dims)
     }
-}
-impl<const D: usize, T, B> Tensor<D, T, B>
-where
-    T: DataType + Zero + ops::Add<Output = T>,
-    B: Backend,
-{
+
     pub fn sum(&self) -> T {
         B::sum(self)
     }
+
+    pub fn sum_dim(&self, dim: usize) -> Self {
+        B::sum_dim(self, dim)
+    }
 }
+
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType + FromDataType<usize>,
@@ -196,9 +129,10 @@ where
         B::mean(self)
     }
 }
+
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
-    T: DataType + Zero + ops::Neg<Output = T> + FromDataType<usize>,
+    T: DataType + ops::Neg<Output = T> + FromDataType<usize>,
     B: Backend,
 {
     pub fn var(&self) -> T {
@@ -206,19 +140,22 @@ where
     }
 }
 
-impl<const D: usize, T, B> Tensor<D, T, B>
+impl<const D: usize, B> Tensor<D, f32, B>
 where
-    T: DataType + ops::Add<Output = T> + Default,
     B: Backend,
 {
-    pub fn sum_dim(&self, dim: usize) -> Self {
-        B::sum_dim(self, dim)
+    pub fn powf(&self, value: f32) -> Self {
+        B::powf(self, value)
+    }
+
+    pub fn powi(&self, value: i32) -> Self {
+        B::powi(self, value)
     }
 }
 
 impl<T, B> Tensor<2, T, B>
 where
-    T: DataType + ops::Add<Output = T> + ops::Mul<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     pub fn row_add(&self, vector: &Tensor<1, T, B>) -> Tensor<2, T, B> {
@@ -288,7 +225,7 @@ where
 
 impl<T, B> Tensor<1, T, B>
 where
-    T: DataType + ops::Mul<Output = T> + ops::Add<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     pub fn dot(&self, b_vector: &Tensor<1, T, B>) -> Tensor<1, T, B> {
@@ -394,7 +331,7 @@ where
 
 impl<T, B> ops::Mul for &Tensor<1, T, B>
 where
-    T: DataType + ops::Mul<Output = T> + ops::Add<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     type Output = Tensor<1, T, B>;
@@ -405,7 +342,7 @@ where
 
 impl<const D: usize, T, B> ops::Add for &Tensor<D, T, B>
 where
-    T: DataType + ops::Add<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     type Output = Tensor<D, T, B>;
@@ -427,7 +364,7 @@ where
 
 impl<const D: usize, T, B> ops::Mul<T> for &Tensor<D, T, B>
 where
-    T: DataType + ops::Mul<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     type Output = Tensor<D, T, B>;
@@ -438,7 +375,7 @@ where
 
 impl<const D: usize, T, B> ops::Div<T> for &Tensor<D, T, B>
 where
-    T: DataType + One + ops::Div<Output = T> + ops::Mul<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     type Output = Tensor<D, T, B>;
@@ -449,7 +386,7 @@ where
 
 impl<const D: usize, T, B> ops::Add<T> for &Tensor<D, T, B>
 where
-    T: DataType + ops::Add<Output = T> + Default,
+    T: DataType,
     B: Backend,
 {
     type Output = Tensor<D, T, B>;
@@ -460,7 +397,7 @@ where
 
 impl<const D: usize, T, B> ops::Sub<T> for &Tensor<D, T, B>
 where
-    T: DataType + ops::Neg<Output = T> + ops::Add<Output = T> + Default,
+    T: DataType + ops::Neg<Output = T>,
     B: Backend,
 {
     type Output = Tensor<D, T, B>;
@@ -491,7 +428,7 @@ where
 
 impl<const D: usize, T, B> PartialEq for Tensor<D, T, B>
 where
-    T: DataType + PartialEq,
+    T: DataType,
     B: Backend,
 {
     fn eq(&self, other: &Self) -> bool {
