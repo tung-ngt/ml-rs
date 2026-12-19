@@ -13,5 +13,6 @@ pub mod reshape;
 pub mod reverse;
 pub mod shuffle;
 pub mod stack;
+pub mod subtensor;
 pub mod test_api;
 pub mod upsample;
