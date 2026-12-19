@@ -9,3 +9,4 @@ pub mod math_ops;
 pub mod pad;
 pub mod stack;
 pub mod test_api;
+pub mod upsample;
