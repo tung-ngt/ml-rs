@@ -80,7 +80,7 @@ where
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
     T: DataType,
-    B: Casting,
+    B: Backend,
 {
     pub fn to<TargetBackend>(
         &self,
