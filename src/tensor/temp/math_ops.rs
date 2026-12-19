@@ -438,15 +438,14 @@ where
 
 #[cfg(test)]
 mod tensor_ops_tests {
-    use core::f32;
     use std::sync::Arc;
 
-    use crate::tensor::Tensor;
+    use crate::{backend::cpu::CPU, tensor::temp::Tensor};
 
     #[test]
     fn test_eq() {
         let shape = [4, 5, 6];
-        let a = Tensor::new(&shape);
+        let a = Tensor::<_, f32, CPU>::default(&shape);
         let b = Tensor::filled(&shape, 123f32);
         let c = Tensor::filled(&shape, -3f32);
         let d = Tensor::filled(&shape, f32::NAN);
@@ -463,7 +462,7 @@ mod tensor_ops_tests {
     #[test]
     fn add_tensors() {
         let shape = [5, 5, 5];
-        let a = Tensor::filled(&shape, 1f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 1f32);
         let b = Tensor::filled(&shape, 9f32);
         let expected = Tensor::filled(&shape, 10f32);
         let c = &a + &b;
@@ -473,7 +472,7 @@ mod tensor_ops_tests {
     #[test]
     fn sub_tensors() {
         let shape = [5, 5, 5];
-        let a = Tensor::filled(&shape, 1f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 1f32);
         let b = Tensor::filled(&shape, 9f32);
         let expected = Tensor::filled(&shape, -8f32);
         let c = &a - &b;
@@ -483,7 +482,7 @@ mod tensor_ops_tests {
     #[test]
     fn mul_elem_tensors() {
         let shape = [5, 5, 5];
-        let a = Tensor::filled(&shape, -2f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, -2f32);
         let b = Tensor::filled(&shape, 3f32);
         let expected = Tensor::filled(&shape, -6f32);
         let c = a.mul_elem(&b);
@@ -493,7 +492,7 @@ mod tensor_ops_tests {
     #[test]
     fn div_elem_tensors() {
         let shape = [5, 5, 5];
-        let a = Tensor::filled(&shape, -9f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, -9f32);
         let b = Tensor::filled(&shape, 3f32);
         let expected = Tensor::filled(&shape, -3f32);
         let c = a.div_elem(&b);
@@ -503,7 +502,7 @@ mod tensor_ops_tests {
     #[test]
     fn scale_tensors() {
         let shape = [3, 10, 2];
-        let a = Tensor::filled(&shape, 1f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 1f32);
         let expected = Tensor::filled(&shape, 6f32);
         let c = &a * 6f32;
         assert!(expected == c);
@@ -512,7 +511,7 @@ mod tensor_ops_tests {
     #[test]
     fn add_value_tensors() {
         let shape = [3, 10, 2];
-        let a = Tensor::filled(&shape, 1f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 1f32);
         let expected = Tensor::filled(&shape, 3f32);
         let c = &a + 2f32;
         assert!(expected == c);
@@ -521,7 +520,7 @@ mod tensor_ops_tests {
     #[test]
     fn value_sub_tensors() {
         let shape = [3, 10, 2];
-        let a = Tensor::filled(&shape, 1f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 1f32);
         let expected = Tensor::filled(&shape, -2f32);
         let c = &a - 3f32;
         assert!(expected == c);
@@ -530,7 +529,7 @@ mod tensor_ops_tests {
     #[test]
     fn powi_tensors() {
         let shape = [3, 10, 2];
-        let a = Tensor::filled(&shape, 2f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 2f32);
         let expected = Tensor::filled(&shape, 8f32);
         let c = &a ^ 3;
         assert!(expected == c);
@@ -539,7 +538,7 @@ mod tensor_ops_tests {
     #[test]
     fn powf_tensors() {
         let shape = [3, 10, 2];
-        let a = Tensor::filled(&shape, 4f32);
+        let a = Tensor::<_, _, CPU>::filled(&shape, 4f32);
         let expected = Tensor::filled(&shape, 2f32);
         let c = &a ^ 0.5;
         assert!(expected == c);
@@ -547,7 +546,7 @@ mod tensor_ops_tests {
 
     #[test]
     fn apply_tensors() {
-        let a = Tensor::new_vector(10);
+        let a = Tensor::<_, _, CPU>::vector_default(10);
         let b = a.apply(|_| 20f32);
 
         for i in 0..10 {
@@ -642,12 +641,12 @@ mod tensor_ops_tests {
             -1.0, -2.0, -3.0, -4.0,
         ];
     
-        let a_012 = Tensor::with_data(&shape_012, &Tensor::get_strides(&shape_012), 0, Arc::from(data_012));
-        let a_021 = Tensor::with_data(&shape_021, &Tensor::get_strides(&shape_021), 0, Arc::from(data_021));
-        let a_201 = Tensor::with_data(&shape_201, &Tensor::get_strides(&shape_201), 0, Arc::from(data_201));
-        let a_210 = Tensor::with_data(&shape_210, &Tensor::get_strides(&shape_210), 0, Arc::from(data_210));
-        let a_120 = Tensor::with_data(&shape_120, &Tensor::get_strides(&shape_120), 0, Arc::from(data_120));
-        let a_102 = Tensor::with_data(&shape_102, &Tensor::get_strides(&shape_102), 0, Arc::from(data_102));
+        let a_012 = Tensor::<_, _, CPU>::with_data(&shape_012, &Tensor::<_, f32, CPU>::get_strides(&shape_012), 0, Arc::from(data_012));
+        let a_021 = Tensor::with_data(&shape_021, &Tensor::<_, f32, CPU>::get_strides(&shape_021), 0, Arc::from(data_021));
+        let a_201 = Tensor::with_data(&shape_201, &Tensor::<_, f32, CPU>::get_strides(&shape_201), 0, Arc::from(data_201));
+        let a_210 = Tensor::with_data(&shape_210, &Tensor::<_, f32, CPU>::get_strides(&shape_210), 0, Arc::from(data_210));
+        let a_120 = Tensor::with_data(&shape_120, &Tensor::<_, f32, CPU>::get_strides(&shape_120), 0, Arc::from(data_120));
+        let a_102 = Tensor::with_data(&shape_102, &Tensor::<_, f32, CPU>::get_strides(&shape_102), 0, Arc::from(data_102));
 
         assert!(a_012.transpose(&[0, 2, 1]) == a_021);
         assert!(a_012.transpose(&[2, 0, 1]) == a_201);
@@ -664,7 +663,7 @@ mod tensor_ops_tests {
 
     #[test]
     fn apply_mut_tensors() {
-        let a = Tensor::vector_filled(10, 1f32);
+        let a = Tensor::<_, _, CPU>::vector_filled(10, 1f32);
         let mut count = -1f32;
         let b = a.apply_mut(|x| {
             count += 1f32;
@@ -678,7 +677,7 @@ mod tensor_ops_tests {
 
     #[test]
     fn dot_matrix() {
-        let i = Tensor::identity(3);
+        let i = Tensor::<_, _, CPU>::identity(3);
         let a = Tensor::matrix_filled(3, 3, 3f32);
         let b = &i * &a;
         let c = &a * &i;
@@ -706,7 +705,7 @@ mod tensor_ops_tests {
             2.0, 3.0, 6.0
         ];
 
-        let a = Tensor::matrix_with_data(rows, cols, &[2, 1], 0, Arc::from(data));
+        let a = Tensor::<_, _, CPU>::matrix_with_data(rows, cols, &[2, 1], 0, Arc::from(data));
         let b = Tensor::matrix_with_data(cols, rows, &[3, 1], 0, Arc::from(tranposed_data));
         assert!(a.t() == b);
         assert!(a == b.t());
