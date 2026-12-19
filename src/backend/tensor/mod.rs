@@ -1,5 +1,6 @@
 pub mod casting;
 pub mod conv;
+pub mod display;
 pub mod math_ops;
 pub mod pad;
 pub mod pooling;
