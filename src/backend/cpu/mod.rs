@@ -3,7 +3,7 @@ use std::{array, ops};
 use crate::{
     backend::{cpu::tensor::CPUTensor, rocm::device::CPUDevice, Backend},
     tensor::temp::{
-        datatype::{DataType, FromDataType, LossyFromDataType, Zero},
+        datatype::{DataType, FromDataType, LossyFromDataType},
         Tensor,
     },
 };
@@ -25,7 +25,7 @@ impl Backend for CPU {
         b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         let a_shape = a_tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(a_shape);
@@ -33,6 +33,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = a_tensor[&multi_dim_index] + b_tensor[&multi_dim_index]
@@ -46,7 +47,7 @@ impl Backend for CPU {
         b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Sub<Output = T> + Default,
+        T: DataType,
     {
         let a_shape = a_tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(a_shape);
@@ -54,6 +55,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = a_tensor[&multi_dim_index] - b_tensor[&multi_dim_index]
@@ -67,13 +69,14 @@ impl Backend for CPU {
         b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Mul<Output = T> + Default,
+        T: DataType,
     {
         let a_shape = a_tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(a_shape);
         let no_elements = a_tensor.no_elements();
 
         let mut new_data = vec![T::default(); no_elements];
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = a_tensor[&multi_dim_index] * b_tensor[&multi_dim_index]
@@ -86,13 +89,14 @@ impl Backend for CPU {
         b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Div<Output = T> + Default,
+        T: DataType,
     {
         let a_shape = a_tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(a_shape);
         let no_elements = a_tensor.no_elements();
 
         let mut new_data = vec![T::default(); no_elements];
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = a_tensor[&multi_dim_index] / b_tensor[&multi_dim_index]
@@ -105,7 +109,7 @@ impl Backend for CPU {
         b_tensor: &Tensor<D, T, Self>,
     ) -> bool
     where
-        T: DataType + PartialEq,
+        T: DataType,
     {
         let a_shape = a_tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(a_shape);
@@ -121,7 +125,7 @@ impl Backend for CPU {
 
     fn scale<const D: usize, T>(tensor: &Tensor<D, T, Self>, scaler: T) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Mul<Output = T> + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(shape);
@@ -129,6 +133,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = tensor[&multi_dim_index] * scaler;
@@ -139,7 +144,7 @@ impl Backend for CPU {
 
     fn add_value<const D: usize, T>(tensor: &Tensor<D, T, Self>, value: T) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(shape);
@@ -147,6 +152,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = tensor[&multi_dim_index] + value;
@@ -157,7 +163,7 @@ impl Backend for CPU {
 
     fn value_sub<const D: usize, T>(value: T, tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Sub<Output = T> + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(shape);
@@ -165,6 +171,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = value - tensor[&multi_dim_index];
@@ -175,7 +182,7 @@ impl Backend for CPU {
 
     fn value_div<const D: usize, T>(value: T, tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Div<Output = T> + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(shape);
@@ -183,6 +190,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = value / tensor[&multi_dim_index];
@@ -198,6 +206,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![f32::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, f32, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = tensor[&multi_dim_index].powf(value);
@@ -213,6 +222,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![f32::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, f32, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = tensor[&multi_dim_index].powi(value);
@@ -223,7 +233,7 @@ impl Backend for CPU {
 
     fn apply<const D: usize, T, M>(tensor: &Tensor<D, T, Self>, map: M) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
         M: Fn(T) -> T,
     {
         let shape = tensor.shape();
@@ -232,6 +242,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = map(tensor[&multi_dim_index]);
@@ -245,7 +256,7 @@ impl Backend for CPU {
         mut map: M,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
         M: FnMut(T) -> T,
     {
         let shape = tensor.shape();
@@ -254,6 +265,7 @@ impl Backend for CPU {
 
         let mut new_data = vec![T::default(); no_elements];
 
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
             new_data[flat_index] = map(tensor[&multi_dim_index]);
@@ -267,7 +279,7 @@ impl Backend for CPU {
         new_dims: &[usize; D],
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let new_shape: [usize; D] = array::from_fn(|i| shape[new_dims[i]]);
@@ -279,6 +291,7 @@ impl Backend for CPU {
 
         let mut old_multi_dim_index = [0; D];
         let mut remaining: usize;
+        #[allow(clippy::needless_range_loop)]
         for flat_index in 0..no_elements {
             remaining = flat_index;
             for (d, dim) in new_strides.iter().enumerate() {
@@ -302,53 +315,47 @@ impl Backend for CPU {
 
     fn sum<const D: usize, T>(tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + Zero + ops::Add<Output = T>,
+        T: DataType,
     {
         let mut s = T::ZERO;
         let shape = tensor.shape();
         let strides = Tensor::<D, T, Self>::get_strides(shape);
         for flat_index in 0..tensor.no_elements() {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
-            s = s + tensor[&multi_dim_index]
+            s += tensor[&multi_dim_index]
         }
         s
     }
 
     fn mean<const D: usize, T>(tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + Zero + ops::Add<Output = T> + ops::Div<usize, Output = T>,
+        T: DataType + FromDataType<usize>,
     {
-        Self::sum(tensor) / tensor.no_elements()
+        Self::sum(tensor) / T::from(tensor.no_elements())
     }
 
     fn var<const D: usize, T>(tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType
-            + Zero
-            + ops::Add<Output = T>
-            + ops::Div<usize, Output = T>
-            + ops::Neg<Output = T>
-            + ops::Mul<Output = T>
-            + Default,
+        T: DataType + ops::Neg<Output = T> + FromDataType<usize>,
     {
         let mean = Self::mean(tensor);
 
         let diff = Self::add_value(tensor, -mean);
         let square_diff = diff.mul_elem(&diff);
         let sum_square_diff = square_diff.sum();
-        sum_square_diff / (tensor.no_elements() - 1)
+        sum_square_diff / T::from(tensor.no_elements() - 1)
     }
 
     fn sum_dim<const D: usize, T>(tensor: &Tensor<D, T, Self>, dim: usize) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         let shape = tensor.shape();
         let mut new_shape = *shape;
         new_shape[dim] = 1;
         let new_strides = Tensor::<D, T, Self>::get_strides(&new_shape);
 
-        let mut new_data = vec![T::default(); new_shape.iter().product()];
+        let mut new_data = vec![T::ZERO; new_shape.iter().product()];
 
         for flat_index in 0..tensor.no_elements() {
             let multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &new_strides);
@@ -358,10 +365,307 @@ impl Backend for CPU {
                 .iter()
                 .zip(new_strides)
                 .fold(0, |a, (i, s)| a + i * s);
-            new_data[flat_index] = new_data[flat_index] + tensor[&multi_dim_index]
+            new_data[flat_index] += tensor[&multi_dim_index]
         }
 
         Tensor::<D, T, Self>::with_data(&new_shape, &new_strides, 0, new_data.into())
+    }
+
+    fn row_add<T>(matrix: &Tensor<2, T, Self>, vector: &Tensor<1, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+        let stride = cols;
+        let mut new_data = vec![T::default(); rows * cols];
+
+        for i in 0..rows {
+            for j in 0..cols {
+                new_data[i * stride + j] = matrix[(i, j)] + vector[j];
+            }
+        }
+
+        Tensor::<2, T, Self>::matrix_with_data(rows, cols, &[stride, 1], 0, new_data.into())
+    }
+
+    fn col_add<T>(matrix: &Tensor<2, T, Self>, vector: &Tensor<1, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+        let stride = cols;
+        let mut new_data = vec![T::default(); rows * cols];
+
+        for j in 0..cols {
+            for i in 0..rows {
+                new_data[i * stride + j] = matrix[(i, j)] + vector[i];
+            }
+        }
+
+        Tensor::<2, T, Self>::matrix_with_data(rows, cols, &[stride, 1], 0, new_data.into())
+    }
+
+    fn row_mul<T>(matrix: &Tensor<2, T, Self>, vector: &Tensor<1, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+        let stride = cols;
+        let mut new_data = vec![T::default(); rows * cols];
+
+        for i in 0..rows {
+            for j in 0..cols {
+                new_data[i * stride + j] = matrix[(i, j)] * vector[j];
+            }
+        }
+
+        Tensor::<2, T, Self>::matrix_with_data(rows, cols, &[stride, 1], 0, new_data.into())
+    }
+
+    fn col_mul<T>(matrix: &Tensor<2, T, Self>, vector: &Tensor<1, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+        let stride = cols;
+        let mut new_data = vec![T::default(); rows * cols];
+
+        for j in 0..cols {
+            for i in 0..rows {
+                new_data[i * stride + j] = matrix[(i, j)] * vector[i];
+            }
+        }
+
+        Tensor::<2, T, Self>::matrix_with_data(rows, cols, &[stride, 1], 0, new_data.into())
+    }
+
+    fn dot<T>(a_vector: &Tensor<1, T, Self>, b_vector: &Tensor<1, T, Self>) -> Tensor<1, T, Self>
+    where
+        T: DataType,
+    {
+        let a_data = &a_vector.storage.data;
+        let b_data = &b_vector.storage.data;
+
+        let dot_value = a_data
+            .iter()
+            .zip(b_data.iter())
+            .fold(T::default(), |acc, (&a, &b)| acc + (a * b));
+
+        Tensor::<1, T, Self>::vector_filled(1, dot_value)
+    }
+
+    fn to_diag<T>(vector: &Tensor<1, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let no_elements = vector.no_elements();
+        let mut data = vec![T::default(); no_elements * no_elements];
+
+        for i in 0..no_elements {
+            data[i * no_elements + i] = vector[i];
+        }
+
+        Tensor::<2, T, Self>::matrix_with_data(
+            no_elements,
+            no_elements,
+            &[no_elements, 1],
+            0,
+            data.into(),
+        )
+    }
+
+    fn matmul<T>(a_matrix: &Tensor<2, T, Self>, b_matrix: &Tensor<2, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[a_rows, a_cols] = a_matrix.shape();
+        let &[_b_rows, b_cols] = b_matrix.shape();
+        let inner_dimension = a_cols;
+        let stride = b_cols;
+
+        let mut data = vec![T::ZERO; a_rows * b_cols];
+
+        for i in 0..a_rows {
+            for j in 0..b_cols {
+                for k in 0..inner_dimension {
+                    data[i * stride + j] += a_matrix[(i, k)] * b_matrix[(k, j)]
+                }
+            }
+        }
+        Tensor::<2, T, Self>::matrix_with_data(a_rows, b_cols, &[stride, 1], 0, data.into())
+    }
+
+    fn t<T>(matrix: &Tensor<2, T, Self>) -> Tensor<2, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut new_data = vec![T::default(); rows * cols];
+
+        let stride = rows;
+        for i in 0..rows {
+            for j in 0..cols {
+                new_data[j * stride + i] = matrix[(i, j)];
+            }
+        }
+        Tensor::<2, T, Self>::matrix_with_data(cols, rows, &[stride, 1], 0, new_data.into())
+    }
+
+    fn sum_row<T>(matrix: &Tensor<2, T, Self>) -> Tensor<1, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut new_data = vec![T::ZERO; cols];
+        for i in 0..rows {
+            for j in 0..cols {
+                new_data[j] += matrix[(i, j)];
+            }
+        }
+
+        Tensor::<1, T, Self>::vector_with_data(cols, 1, 0, new_data.into())
+    }
+
+    fn sum_col<T>(matrix: &Tensor<2, T, Self>) -> Tensor<1, T, Self>
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut new_data = vec![T::ZERO; rows];
+        for i in 0..rows {
+            for j in 0..cols {
+                new_data[i] += matrix[(i, j)];
+            }
+        }
+
+        Tensor::<1, T, Self>::vector_with_data(rows, 1, 0, new_data.into())
+    }
+
+    fn max_col<T>(matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut max_data = vec![T::MIN; rows];
+        let mut index_data = vec![0; rows];
+        for i in 0..rows {
+            for j in 0..cols {
+                let value = matrix[(i, j)];
+                if value >= max_data[i] {
+                    max_data[i] = value;
+                    index_data[i] = j;
+                }
+            }
+        }
+
+        (
+            Tensor::<1, T, Self>::vector_with_data(rows, 1, 0, max_data.into()),
+            Tensor::<1, usize, Self>::vector_with_data(rows, 1, 0, index_data.into()),
+        )
+    }
+
+    fn max_row<T>(matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut max_data = vec![T::MIN; cols];
+        let mut index_data = vec![0; cols];
+        for j in 0..cols {
+            for i in 0..rows {
+                let value = matrix[(i, j)];
+                if value >= max_data[j] {
+                    max_data[j] = value;
+                    index_data[j] = i;
+                }
+            }
+        }
+
+        (
+            Tensor::<1, T, Self>::vector_with_data(cols, 1, 0, max_data.into()),
+            Tensor::<1, usize, Self>::vector_with_data(cols, 1, 0, index_data.into()),
+        )
+    }
+
+    fn min_col<T>(matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut max_data = vec![T::MAX; rows];
+        let mut index_data = vec![0; rows];
+        for i in 0..rows {
+            for j in 0..cols {
+                let value = matrix[(i, j)];
+                if value <= max_data[i] {
+                    max_data[i] = value;
+                    index_data[i] = j;
+                }
+            }
+        }
+
+        (
+            Tensor::<1, T, Self>::vector_with_data(rows, 1, 0, max_data.into()),
+            Tensor::<1, usize, Self>::vector_with_data(rows, 1, 0, index_data.into()),
+        )
+    }
+
+    fn min_row<T>(matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
+    where
+        T: DataType,
+    {
+        let &[rows, cols] = matrix.shape();
+
+        let mut max_data = vec![T::MAX; cols];
+        let mut index_data = vec![0; cols];
+        for j in 0..cols {
+            for i in 0..rows {
+                let value = matrix[(i, j)];
+                if value <= max_data[j] {
+                    max_data[j] = value;
+                    index_data[j] = i;
+                }
+            }
+        }
+
+        (
+            Tensor::<1, T, Self>::vector_with_data(cols, 1, 0, max_data.into()),
+            Tensor::<1, usize, Self>::vector_with_data(cols, 1, 0, index_data.into()),
+        )
+    }
+
+    fn batch_matmul<T>(
+        batch_matrices: &Tensor<3, T, Self>,
+        b_matrix: &Tensor<2, T, Self>,
+    ) -> Tensor<3, T, Self>
+    where
+        T: DataType,
+    {
+        let &[batch, a_rows, a_cols] = batch_matrices.shape();
+        let &[_b_rows, b_cols] = b_matrix.shape();
+        let output_shape = [batch, a_rows, b_cols];
+        let strides = Tensor::<3, T, Self>::get_strides(&output_shape);
+        let inner_dimension = a_cols;
+
+        let mut data = vec![T::ZERO; output_shape.iter().product()];
+
+        for b in 0..batch {
+            for i in 0..a_rows {
+                for j in 0..b_cols {
+                    for k in 0..inner_dimension {
+                        data[b * strides[0] + i * strides[1] + j] +=
+                            batch_matrices[(b, i, k)] * b_matrix[(k, j)]
+                    }
+                }
+            }
+        }
+        Tensor::<3, T, Self>::with_data(&output_shape, &strides, 0, data.into())
     }
 
     fn cast<const D: usize, InType, OutType>(

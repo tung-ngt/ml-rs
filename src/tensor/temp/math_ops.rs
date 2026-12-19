@@ -3,7 +3,7 @@ use std::ops;
 use crate::{
     backend::Backend,
     tensor::temp::{
-        datatype::{DataType, One, Zero},
+        datatype::{DataType, FromDataType, One, Zero},
         Tensor,
     },
 };
@@ -189,7 +189,7 @@ where
 }
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
-    T: DataType + Zero + ops::Add<Output = T> + ops::Div<usize, Output = T>,
+    T: DataType + FromDataType<usize>,
     B: Backend,
 {
     pub fn mean(&self) -> T {
@@ -198,13 +198,7 @@ where
 }
 impl<const D: usize, T, B> Tensor<D, T, B>
 where
-    T: DataType
-        + Zero
-        + ops::Add<Output = T>
-        + ops::Div<usize, Output = T>
-        + ops::Neg<Output = T>
-        + ops::Mul<Output = T>
-        + Default,
+    T: DataType + Zero + ops::Neg<Output = T> + FromDataType<usize>,
     B: Backend,
 {
     pub fn var(&self) -> T {
@@ -224,7 +218,7 @@ where
 
 impl<T, B> Tensor<2, T, B>
 where
-    T: DataType,
+    T: DataType + ops::Add<Output = T> + ops::Mul<Output = T> + Default,
     B: Backend,
 {
     pub fn row_add(&self, vector: &Tensor<1, T, B>) -> Tensor<2, T, B> {
@@ -294,7 +288,7 @@ where
 
 impl<T, B> Tensor<1, T, B>
 where
-    T: DataType,
+    T: DataType + ops::Mul<Output = T> + ops::Add<Output = T> + Default,
     B: Backend,
 {
     pub fn dot(&self, b_vector: &Tensor<1, T, B>) -> Tensor<1, T, B> {
@@ -349,19 +343,19 @@ where
         B::sum_col(self)
     }
 
-    pub fn max_col(&self) -> (Tensor<1, T, B>, Tensor<1, T, B>) {
+    pub fn max_col(&self) -> (Tensor<1, T, B>, Tensor<1, usize, B>) {
         B::max_col(self)
     }
 
-    pub fn max_row(&self) -> (Tensor<1, T, B>, Tensor<1, T, B>) {
+    pub fn max_row(&self) -> (Tensor<1, T, B>, Tensor<1, usize, B>) {
         B::max_row(self)
     }
 
-    pub fn min_col(&self) -> (Tensor<1, T, B>, Tensor<1, T, B>) {
+    pub fn min_col(&self) -> (Tensor<1, T, B>, Tensor<1, usize, B>) {
         B::min_col(self)
     }
 
-    pub fn min_row(&self) -> (Tensor<1, T, B>, Tensor<1, T, B>) {
+    pub fn min_row(&self) -> (Tensor<1, T, B>, Tensor<1, usize, B>) {
         B::min_row(self)
     }
 }
@@ -400,7 +394,7 @@ where
 
 impl<T, B> ops::Mul for &Tensor<1, T, B>
 where
-    T: DataType,
+    T: DataType + ops::Mul<Output = T> + ops::Add<Output = T> + Default,
     B: Backend,
 {
     type Output = Tensor<1, T, B>;

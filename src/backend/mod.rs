@@ -1,7 +1,7 @@
 use crate::{
     backend::{device::Device, device_tensor::DeviceTensor},
     tensor::temp::{
-        datatype::{DataType, FromDataType, LossyFromDataType, Zero},
+        datatype::{DataType, FromDataType, LossyFromDataType},
         Tensor,
     },
 };
@@ -29,7 +29,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -39,7 +39,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Sub<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -49,7 +49,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Mul<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -59,7 +59,7 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Div<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -69,35 +69,35 @@ where
         _b_tensor: &Tensor<D, T, Self>,
     ) -> bool
     where
-        T: DataType + PartialEq,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn scale<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _scaler: T) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Mul<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn add_value<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _value: T) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn value_sub<const D: usize, T>(_value: T, _tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Sub<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn value_div<const D: usize, T>(_value: T, _tensor: &Tensor<D, T, Self>) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Div<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -112,7 +112,7 @@ where
 
     fn apply<const D: usize, T, M>(_tensor: &Tensor<D, T, Self>, _map: M) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
         M: Fn(T) -> T,
     {
         unimplemented!()
@@ -120,7 +120,7 @@ where
 
     fn apply_mut<const D: usize, T, M>(_tensor: &Tensor<D, T, Self>, _map: M) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
         M: FnMut(T) -> T,
     {
         unimplemented!()
@@ -131,41 +131,35 @@ where
         _new_dims: &[usize; D],
     ) -> Tensor<D, T, Self>
     where
-        T: DataType + Default,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn sum<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + Zero + ops::Add<Output = T>,
+        T: DataType,
     {
         unimplemented!()
     }
 
     fn mean<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + Zero + ops::Add<Output = T> + ops::Div<usize, Output = T>,
+        T: DataType + FromDataType<usize>,
     {
         unimplemented!()
     }
 
     fn var<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType
-            + Zero
-            + ops::Add<Output = T>
-            + ops::Div<usize, Output = T>
-            + ops::Neg<Output = T>
-            + ops::Mul<Output = T>
-            + Default,
+        T: DataType + ops::Neg<Output = T> + FromDataType<usize>,
     {
         unimplemented!()
     }
 
     fn sum_dim<const D: usize, T>(_tensor: &Tensor<D, T, Self>, _dim: usize) -> Tensor<D, T, Self>
     where
-        T: DataType + ops::Add<Output = T> + Default,
+        T: DataType,
     {
         unimplemented!()
     }
@@ -243,28 +237,28 @@ where
         unimplemented!()
     }
 
-    fn max_col<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, T, Self>)
+    fn max_col<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
     where
         T: DataType,
     {
         unimplemented!()
     }
 
-    fn max_row<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, T, Self>)
+    fn max_row<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
     where
         T: DataType,
     {
         unimplemented!()
     }
 
-    fn min_col<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, T, Self>)
+    fn min_col<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
     where
         T: DataType,
     {
         unimplemented!()
     }
 
-    fn min_row<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, T, Self>)
+    fn min_row<T>(_matrix: &Tensor<2, T, Self>) -> (Tensor<1, T, Self>, Tensor<1, usize, Self>)
     where
         T: DataType,
     {

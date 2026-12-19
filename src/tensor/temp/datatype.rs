@@ -4,12 +4,53 @@ use crate::{backend::Backend, tensor::temp::Tensor};
 
 pub trait DataType
 where
-    Self: Copy,
+    Self: Copy
+        + ops::Add<Output = Self>
+        + ops::Mul<Output = Self>
+        + ops::Sub<Output = Self>
+        + ops::Div<Output = Self>
+        + ops::AddAssign
+        + ops::MulAssign
+        + ops::SubAssign
+        + ops::DivAssign
+        + PartialEq
+        + PartialOrd
+        + Zero
+        + One
+        + Extreme
+        + Default,
 {
 }
+
 impl DataType for f32 {}
 impl DataType for i32 {}
+impl DataType for usize {}
 impl DataType for i16 {}
+
+pub trait Extreme {
+    const MAX: Self;
+    const MIN: Self;
+}
+
+impl Extreme for f32 {
+    const MAX: Self = f32::MAX;
+    const MIN: Self = f32::MIN;
+}
+
+impl Extreme for i32 {
+    const MAX: Self = i32::MAX;
+    const MIN: Self = i32::MIN;
+}
+
+impl Extreme for usize {
+    const MAX: Self = usize::MAX;
+    const MIN: Self = usize::MIN;
+}
+
+impl Extreme for i16 {
+    const MAX: Self = i16::MAX;
+    const MIN: Self = i16::MIN;
+}
 
 pub trait Zero {
     const ZERO: Self;
@@ -21,6 +62,10 @@ impl Zero for f32 {
 
 impl Zero for i32 {
     const ZERO: Self = 0_i32;
+}
+
+impl Zero for usize {
+    const ZERO: Self = 0_usize;
 }
 
 impl Zero for i16 {
@@ -37,6 +82,10 @@ impl One for f32 {
 
 impl One for i32 {
     const ONE: Self = 1_i32;
+}
+
+impl One for usize {
+    const ONE: Self = 1_usize;
 }
 
 impl One for i16 {
