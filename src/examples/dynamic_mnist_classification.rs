@@ -7,7 +7,7 @@ use crate::{
     nn::{
         layers::{
             conv::Conv2D, linear::Linear, max_pool::MaxPool2D, pad::Pad2D, relu::ReLU,
-            softmax::Softmax, stack::Stack, DynGrad,
+            softmax::Softmax, stack::Stack,
         },
         loss::{cross_entropy::CrossEntropy, reduction},
         optimizer::{sgd::SGD, DynOptimizer},
