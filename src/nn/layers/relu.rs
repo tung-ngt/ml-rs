@@ -1,57 +1,88 @@
 use crate::{
-    nn::{optimizer::DynOptimizer, Backward, DynLayer, Forward, InputGrad},
-    tensor::Tensor,
+    backend::{tensor::math_ops::MathOps, Backend},
+    nn::{
+        dynamic_layer::{DynBackward, DynForward, DynGrad, DynInputGrad},
+        Backward, Forward, InputGrad,
+    },
+    tensor::{datatype::DataType, Tensor},
 };
 
-use super::DynGrad;
-pub struct ReLU<const INPUT_DIMENSIONS: usize> {
-    input: Option<Tensor<INPUT_DIMENSIONS>>,
+pub struct ReLU<const D: usize, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Option<Tensor<D, T, B>>,
 }
 
-impl<const INPUT_DIMENSIONS: usize> Default for ReLU<INPUT_DIMENSIONS> {
+impl<const D: usize, T, B> Default for ReLU<D, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
     fn default() -> Self {
         Self { input: None }
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> ReLU<INPUT_DIMENSIONS> {
-    fn relu(x: f32) -> f32 {
-        0f32.max(x)
+impl<const D: usize, T, B> ReLU<D, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn relu(x: T) -> T {
+        if x > T::ZERO {
+            x
+        } else {
+            T::ZERO
+        }
     }
 
-    fn derivative(x: f32) -> f32 {
-        if x > 0.0 {
-            1.0
+    fn derivative(x: T) -> T {
+        if x > T::ZERO {
+            T::ONE
         } else {
-            0.0
+            T::ZERO
         }
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> Forward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
-    for ReLU<INPUT_DIMENSIONS>
+impl<const D: usize, T, B> Forward<D, D, T, B> for ReLU<D, T, B>
+where
+    T: DataType,
+    B: MathOps,
 {
-    fn forward(&mut self, input: &Tensor<INPUT_DIMENSIONS>) -> Tensor<INPUT_DIMENSIONS> {
+    fn forward(&mut self, input: &Tensor<D, T, B>) -> Tensor<D, T, B> {
         self.input = Some(input.clone());
         input.apply(Self::relu)
     }
 }
 
-pub struct ReLUGrad<const INPUT_DIMENSIONS: usize> {
-    input: Tensor<INPUT_DIMENSIONS>,
+pub struct ReLUGrad<const D: usize, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Tensor<D, T, B>,
 }
 
-impl<const INPUT_DIMENSIONS: usize> InputGrad<INPUT_DIMENSIONS> for ReLUGrad<INPUT_DIMENSIONS> {
-    fn input(&self) -> Tensor<INPUT_DIMENSIONS> {
+impl<const D: usize, T, B> InputGrad<D, T, B> for ReLUGrad<D, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn input(&self) -> Tensor<D, T, B> {
         self.input.clone()
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> Backward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
-    for ReLU<INPUT_DIMENSIONS>
+impl<const D: usize, T, B> Backward<D, D, T, B> for ReLU<D, T, B>
+where
+    T: DataType,
+    B: MathOps,
 {
-    type Grad = ReLUGrad<INPUT_DIMENSIONS>;
-    fn backward(&self, next_grad: &Tensor<INPUT_DIMENSIONS>) -> Self::Grad {
+    type Grad = ReLUGrad<D, T, B>;
+    fn backward(&self, next_grad: &Tensor<D, T, B>) -> Self::Grad {
         Self::Grad {
             input: self
                 .input
@@ -63,14 +94,32 @@ impl<const INPUT_DIMENSIONS: usize> Backward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
     }
 }
 
-impl DynLayer for ReLU<2> {
-    fn forward(&mut self, input: &Tensor<2>) -> Tensor<2> {
+impl<T, B> DynForward<T, B> for ReLU<2, T, B>
+where
+    T: DataType,
+    B: MathOps,
+{
+    fn dyn_forward(&mut self, input: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         Forward::forward(self, input)
     }
+}
 
-    fn backward(&self, next_grad: &Tensor<2>) -> DynGrad {
+impl<T, B> DynBackward<T, B> for ReLU<2, T, B>
+where
+    T: DataType,
+    B: MathOps,
+{
+    fn dyn_backward(&self, next_grad: &Tensor<2, T, B>) -> DynGrad<T, B> {
         DynGrad::ReLU(Backward::backward(self, next_grad))
     }
+}
 
-    fn update(&mut self, _optimizer: &mut DynOptimizer, _grad: &DynGrad) {}
+impl<T, B> DynInputGrad<T, B> for ReLUGrad<2, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn dyn_input(&self) -> Tensor<2, T, B> {
+        self.input.clone()
+    }
 }

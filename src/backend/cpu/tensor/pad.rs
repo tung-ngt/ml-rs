@@ -1,8 +1,9 @@
 use crate::{
     backend::{cpu::CPU, tensor::pad::Pad},
-    tensor::temp::{
+    tensor::{
         datatype::DataType,
         pad::{pad2d_output_size, PaddingSize, PaddingType},
+        tensor_struct::get_strides,
         Tensor,
     },
 };
@@ -53,11 +54,6 @@ impl Pad for CPU {
             }
         }
 
-        Tensor::<4, T, Self>::with_data(
-            &new_shape,
-            &Tensor::<4, T, Self>::get_strides(&new_shape),
-            0,
-            data.into(),
-        )
+        Tensor::<4, T, Self>::with_data(&new_shape, &get_strides(&new_shape), 0, data.into())
     }
 }

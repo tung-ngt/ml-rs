@@ -1,6 +1,6 @@
 use crate::{
     backend::Backend,
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{datatype::DataType, Tensor},
 };
 
 pub trait ToBackEnd<TargetBackend>

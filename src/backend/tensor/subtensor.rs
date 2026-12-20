@@ -1,6 +1,6 @@
 use crate::{
     backend::Backend,
-    tensor::temp::{datatype::DataType, subtensor::TensorIndex, Tensor},
+    tensor::{datatype::DataType, subtensor::TensorIndex, Tensor},
 };
 
 pub trait SubTensor

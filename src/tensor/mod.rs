@@ -1,3 +1,8 @@
+pub mod tensor_struct;
+pub use tensor_struct::Tensor;
+
+pub mod datatype;
+
 pub mod conv;
 pub mod display;
 pub mod macros;
@@ -9,10 +14,5 @@ pub mod reverse;
 pub mod shuffle;
 pub mod stack;
 pub mod subtensor;
+pub mod test_api;
 pub mod upsample;
-
-pub mod tensor_struct;
-
-pub use tensor_struct::Tensor;
-
-pub mod temp;

@@ -1,4 +1,7 @@
-use super::Tensor;
+use crate::{
+    backend::tensor::reshape::Reshape,
+    tensor::{datatype::DataType, Tensor},
+};
 
 pub fn flatten_output_shape<const INPUT_DIMENSIONS: usize, const OUTPUT_DIMENSIONS: usize>(
     input_shape: &[usize; INPUT_DIMENSIONS],
@@ -22,44 +25,27 @@ pub fn flatten_output_shape<const INPUT_DIMENSIONS: usize, const OUTPUT_DIMENSIO
     new_shape
 }
 
-impl<const INPUT_DIMENSIONS: usize> Tensor<INPUT_DIMENSIONS> {
-    pub fn flatten<const OUTPUT_DIMENSIONS: usize>(
+impl<const IN_D: usize, T, B> Tensor<IN_D, T, B>
+where
+    T: DataType,
+    B: Reshape,
+{
+    pub fn flatten<const OUT_D: usize>(
         &self,
         start: Option<usize>,
         stop: Option<usize>,
-    ) -> Tensor<OUTPUT_DIMENSIONS> {
-        let shape = self.shape();
-        let new_shape = flatten_output_shape(self.shape(), start, stop);
-        let mut data = Vec::with_capacity(self.no_elements());
-
-        for i in 0..self.no_elements() {
-            let multi_dim_index = Self::flat_to_nd_index(i, shape);
-            data.push(self[&multi_dim_index]);
-        }
-
-        Tensor::with_data(&new_shape, &Tensor::get_strides(&new_shape), 0, data.into())
+    ) -> Tensor<OUT_D, T, B> {
+        B::flatten(self, start, stop)
     }
 
-    pub fn reshape<const OUTPUT_DIMENSIONS: usize>(
-        &self,
-        new_shape: &[usize; OUTPUT_DIMENSIONS],
-    ) -> Tensor<OUTPUT_DIMENSIONS> {
-        let mut data = Vec::with_capacity(self.no_elements());
-
-        let shape = self.shape();
-        for i in 0..self.no_elements() {
-            let multi_dim_index = Self::flat_to_nd_index(i, shape);
-            data.push(self[&multi_dim_index]);
-        }
-
-        Tensor::with_data(new_shape, &Tensor::get_strides(new_shape), 0, data.into())
+    pub fn reshape<const OUT_D: usize>(&self, new_shape: &[usize; OUT_D]) -> Tensor<OUT_D, T, B> {
+        B::reshape(self, new_shape)
     }
 }
 
 #[cfg(test)]
 mod reshape_test {
-    use crate::tensor;
-    use crate::tensor::Tensor;
+    use crate::{backend::cpu::CPU, tensor, tensor::Tensor};
 
     #[test]
     fn flatten() {
@@ -73,7 +59,7 @@ mod reshape_test {
             16.0, 17.0, 18.0
         ]);
 
-        let b: Tensor<2> = a.flatten(None, Some(1));
+        let b: Tensor<_, _, CPU> = a.flatten(None, Some(1));
         let c = tensor!(6, 3 => [
             1.0, 2.0, 3.0,
             4.0, 5.0, 6.0,
@@ -85,7 +71,7 @@ mod reshape_test {
         ]);
         assert!(b == c);
 
-        let b: Tensor<2> = a.flatten(Some(1), Some(2));
+        let b: Tensor<_, _, CPU> = a.flatten(Some(1), Some(2));
         let c = tensor!(2, 9 => [
             1.0, 2.0, 3.0,
             4.0, 5.0, 6.0,
@@ -97,7 +83,7 @@ mod reshape_test {
         ]);
         assert!(b == c);
 
-        let b: Tensor<1> = a.flatten(None, None);
+        let b: Tensor<_, _, CPU> = a.flatten(None, None);
         let c = tensor!(18 => [
             1.0, 2.0, 3.0,
             4.0, 5.0, 6.0,
@@ -112,7 +98,7 @@ mod reshape_test {
 
     #[test]
     fn reshape() {
-        let a = tensor!(18 => [
+        let a: Tensor<_, _, CPU> = tensor!(18 => [
             1.0, 2.0, 3.0,
             4.0, 5.0, 6.0,
             7.0, 8.0, 9.0,

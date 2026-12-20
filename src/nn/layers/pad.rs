@@ -1,21 +1,33 @@
 use crate::{
-    nn::{optimizer::DynOptimizer, Backward, DynLayer, Forward, InputGrad},
+    backend::{
+        tensor::{pad::Pad, reshape::Reshape, subtensor::SubTensor},
+        Backend,
+    },
+    nn::{
+        dynamic_layer::{DynBackward, DynForward, DynGrad, DynInputGrad},
+        Backward, Forward, InputGrad,
+    },
     tensor::{
+        datatype::DataType,
         pad::{pad2d_output_size, PaddingSize, PaddingType},
         Tensor,
     },
 };
 
-use super::DynGrad;
-
-pub struct Pad2D {
+pub struct Pad2D<T>
+where
+    T: DataType,
+{
     input_shape: Option<[usize; 4]>,
     pad_size: (PaddingSize, PaddingSize),
-    pad_type: PaddingType,
+    pad_type: PaddingType<T>,
 }
 
-impl Pad2D {
-    pub fn new(pad_size: (PaddingSize, PaddingSize), pad_type: PaddingType) -> Self {
+impl<T> Pad2D<T>
+where
+    T: DataType,
+{
+    pub fn new(pad_size: (PaddingSize, PaddingSize), pad_type: PaddingType<T>) -> Self {
         Self {
             input_shape: None,
             pad_size,
@@ -26,7 +38,7 @@ impl Pad2D {
     pub fn with_shape(
         input_shape: &[usize; 4],
         pad_size: (PaddingSize, PaddingSize),
-        pad_type: PaddingType,
+        pad_type: PaddingType<T>,
     ) -> Self {
         Self {
             input_shape: Some(*input_shape),
@@ -36,25 +48,41 @@ impl Pad2D {
     }
 }
 
-impl Forward<4, 4> for Pad2D {
-    fn forward(&mut self, input: &Tensor<4>) -> Tensor<4> {
+impl<T, B> Forward<4, 4, T, B> for Pad2D<T>
+where
+    T: DataType,
+    B: Pad,
+{
+    fn forward(&mut self, input: &Tensor<4, T, B>) -> Tensor<4, T, B> {
         input.pad2d(self.pad_size.clone(), self.pad_type.clone())
     }
 }
 
-pub struct Pad2DGrad {
-    input: Tensor<4>,
+pub struct Pad2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Tensor<4, T, B>,
 }
 
-impl InputGrad<4> for Pad2DGrad {
-    fn input(&self) -> Tensor<4> {
+impl<T, B> InputGrad<4, T, B> for Pad2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn input(&self) -> Tensor<4, T, B> {
         self.input.clone()
     }
 }
 
-impl Backward<4, 4> for Pad2D {
-    type Grad = Pad2DGrad;
-    fn backward(&self, next_grad: &Tensor<4>) -> Self::Grad {
+impl<T, B> Backward<4, 4, T, B> for Pad2D<T>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    type Grad = Pad2DGrad<T, B>;
+    fn backward(&self, next_grad: &Tensor<4, T, B>) -> Self::Grad {
         let &[b, h, w, c] = next_grad.shape();
         let (top, bottom) = match self.pad_size.0 {
             PaddingSize::Same(p) => (p, p),
@@ -71,8 +99,12 @@ impl Backward<4, 4> for Pad2D {
     }
 }
 
-impl DynLayer for Pad2D {
-    fn forward(&mut self, input: &Tensor<2>) -> Tensor<2> {
+impl<T, B> DynForward<T, B> for Pad2D<T>
+where
+    T: DataType,
+    B: Pad + Reshape,
+{
+    fn dyn_forward(&mut self, input: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         let input = input.reshape(
             self.input_shape
                 .as_ref()
@@ -80,8 +112,14 @@ impl DynLayer for Pad2D {
         );
         Forward::forward(self, &input).flatten(Some(1), None)
     }
+}
 
-    fn backward(&self, next_grad: &Tensor<2>) -> DynGrad {
+impl<T, B> DynBackward<T, B> for Pad2D<T>
+where
+    T: DataType,
+    B: SubTensor + Reshape,
+{
+    fn dyn_backward(&self, next_grad: &Tensor<2, T, B>) -> DynGrad<T, B> {
         let image_shape = self
             .input_shape
             .as_ref()
@@ -90,20 +128,30 @@ impl DynLayer for Pad2D {
         let next_grad = next_grad.reshape(&output_shape);
         DynGrad::Pad2D(Backward::backward(self, &next_grad))
     }
+}
 
-    fn update(&mut self, _optimizer: &mut DynOptimizer, _grad: &DynGrad) {}
+impl<T, B> DynInputGrad<T, B> for Pad2DGrad<T, B>
+where
+    T: DataType,
+    B: Reshape,
+{
+    fn dyn_input(&self) -> Tensor<2, T, B> {
+        self.input.flatten(Some(1), None)
+    }
 }
 
 #[cfg(test)]
 mod pad_test {
+    use crate::backend::cpu::CPU;
     use crate::nn::{Backward, Forward, InputGrad};
     use crate::tensor;
     use crate::tensor::pad::PaddingSize;
+    use crate::tensor::Tensor;
 
     use super::Pad2D;
     #[test]
     fn forward_backward() {
-        let a = tensor!(1, 3, 3, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 3, 3, 1 => [
             1.0, 2.0, 3.0,
             4.0, 5.0, 6.0,
             7.0, 8.0, 9.0
@@ -127,7 +175,7 @@ mod pad_test {
 
         assert!(b == c, "expected {}\n got {}", b.squeeze(0), c.squeeze(0));
 
-        let next_grad = tensor!(1, 5, 7, 1 => [
+        let next_grad: Tensor<_, _, CPU> = tensor!(1, 5, 7, 1 => [
             0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0,
             0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0,
             0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0,

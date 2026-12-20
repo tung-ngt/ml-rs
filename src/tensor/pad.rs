@@ -1,9 +1,15 @@
-use super::Tensor;
+use crate::{
+    backend::tensor::pad::Pad,
+    tensor::{datatype::DataType, Tensor},
+};
 
 #[derive(Clone)]
-pub enum PaddingType {
+pub enum PaddingType<T>
+where
+    T: DataType,
+{
     Zero,
-    Const(f32),
+    Const(T),
     Replicate,
 }
 
@@ -19,14 +25,14 @@ pub fn pad2d_same_size(
     strides: (usize, usize),
 ) -> (PaddingSize, PaddingSize) {
     let height_padding = image_size.0 * (strides.0 - 1) + kernel_size.0 - strides.0;
-    let height_padding = if height_padding % 2 == 0 {
+    let height_padding = if height_padding.is_multiple_of(2) {
         PaddingSize::Same(height_padding / 2)
     } else {
         PaddingSize::Diff(height_padding / 2, height_padding / 2 + 1)
     };
 
     let width_padding = image_size.1 * (strides.1 - 1) + kernel_size.1 - strides.1;
-    let width_padding = if width_padding % 2 == 0 {
+    let width_padding = if width_padding.is_multiple_of(2) {
         PaddingSize::Same(width_padding / 2)
     } else {
         PaddingSize::Diff(width_padding / 2, width_padding / 2 + 1)
@@ -60,67 +66,37 @@ pub fn pad2d_output_size(
     [b, h + top + bottom, w + left + right, c]
 }
 
-impl Tensor<4> {
+impl<T, B> Tensor<4, T, B>
+where
+    T: DataType,
+    B: Pad,
+{
     // Add padding to the matrix
     // expect padding_sizes (height_padding, width_padding)
     // the padding_size is the size for one side
     pub fn pad2d(
         &self,
         padding_sizes: (PaddingSize, PaddingSize),
-        padding_type: PaddingType,
-    ) -> Tensor<4> {
-        let value = match padding_type {
-            PaddingType::Zero => 0.0,
-            PaddingType::Const(v) => v,
-            PaddingType::Replicate => unimplemented!("Havent implemented replicate padding"),
-        };
-
-        let &[b, h, w, c] = self.shape();
-        let (top, _) = match padding_sizes.0 {
-            PaddingSize::Same(p) => (p, p),
-            PaddingSize::Diff(t, b) => (t, b),
-        };
-
-        let (left, _) = match padding_sizes.1 {
-            PaddingSize::Same(p) => (p, p),
-            PaddingSize::Diff(l, r) => (l, r),
-        };
-
-        let new_shape = pad2d_output_size(self.shape(), padding_sizes);
-
-        let mut data = vec![value; new_shape.iter().product()];
-
-        for i in 0..b {
-            for j in 0..h {
-                for k in 0..w {
-                    for l in 0..c {
-                        let pad_j = j + top;
-                        let pad_k = k + left;
-                        let index = i * new_shape[1..].iter().product::<usize>()
-                            + pad_j * new_shape[2..].iter().product::<usize>()
-                            + pad_k * new_shape[3]
-                            + l;
-                        data[index] = self[&[i, j, k, l]];
-                    }
-                }
-            }
-        }
-
-        Tensor::with_data(&new_shape, &Tensor::get_strides(&new_shape), 0, data.into())
+        padding_type: PaddingType<T>,
+    ) -> Tensor<4, T, B> {
+        B::pad2d(self, padding_sizes, padding_type)
     }
 }
 
 #[cfg(test)]
 mod pad_tests {
-    use super::PaddingSize;
-    use crate::tensor;
-    use crate::tensor::Tensor;
-
-    use super::PaddingType;
+    use crate::{
+        backend::cpu::CPU,
+        tensor,
+        tensor::{
+            pad::{PaddingSize, PaddingType},
+            Tensor,
+        },
+    };
 
     #[test]
     fn pad() {
-        let a = Tensor::<4>::filled(&[1, 3, 3, 3], 1.0);
+        let a = Tensor::<_, _, CPU>::filled(&[1, 3, 3, 3], 1.0);
         let pad_a = a.pad2d(
             (PaddingSize::Same(2), PaddingSize::Same(2)),
             PaddingType::Zero,

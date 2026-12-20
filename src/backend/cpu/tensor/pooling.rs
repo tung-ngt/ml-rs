@@ -1,6 +1,8 @@
 use crate::{
     backend::{cpu::CPU, tensor::pooling::Pooling, Backend},
-    tensor::temp::{datatype::DataType, pooling::pooling_output_shape, Tensor},
+    tensor::{
+        datatype::DataType, pooling::pooling_output_shape, tensor_struct::get_strides, Tensor,
+    },
 };
 
 impl Pooling for CPU
@@ -20,7 +22,7 @@ where
         let [B, H_out, W_out, C] =
             pooling_output_shape(batch_inputs.shape(), kernel_size, strides, dilations);
         let out_shape = [B, H_out, W_out, C];
-        let data_strides = Tensor::<4, T, Self>::get_strides(&out_shape);
+        let data_strides = get_strides(&out_shape);
         let no_elements = out_shape.iter().product();
 
         let mut data = Vec::with_capacity(no_elements);

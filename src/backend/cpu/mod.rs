@@ -1,14 +1,15 @@
 use crate::{
     backend::{cpu::storage::CPUStorage, rocm::device::CPUDevice, Backend},
-    tensor::temp::datatype::DataType,
+    tensor::datatype::DataType,
 };
 
 pub mod device;
+pub mod nn;
+pub mod storage;
 pub mod tensor;
 
-pub mod storage;
-
-pub struct CPU {}
+#[derive(Clone, Default)]
+pub struct CPU;
 impl Backend for CPU {
     type Storage<T>
         = CPUStorage<T>

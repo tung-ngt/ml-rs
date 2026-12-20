@@ -1,19 +1,32 @@
 use crate::{
-    nn::{optimizer::DynOptimizer, Backward, DynLayer, Forward, InputGrad},
-    tensor::{pooling::pooling_output_shape, Tensor},
+    backend::{
+        tensor::{pooling::Pooling, reshape::Reshape},
+        Backend,
+    },
+    nn::{
+        dynamic_layer::{DynBackward, DynForward, DynGrad, DynInputGrad},
+        Backward, Forward, InputGrad,
+    },
+    tensor::{
+        datatype::DataType, pooling::pooling_output_shape, tensor_struct::get_strides, Tensor,
+    },
 };
 
-use super::DynGrad;
-
-pub struct MaxPool2D {
+pub struct MaxPool2D<B>
+where
+    B: Backend,
+{
     input_shape: Option<[usize; 4]>,
-    indicies: Option<Tensor<4>>,
+    indicies: Option<Tensor<4, usize, B>>,
     kernel_size: (usize, usize),
     strides: (usize, usize),
     dilations: (usize, usize),
 }
 
-impl MaxPool2D {
+impl<B> MaxPool2D<B>
+where
+    B: Backend,
+{
     pub fn new(
         kernel_size: (usize, usize),
         strides: (usize, usize),
@@ -44,8 +57,12 @@ impl MaxPool2D {
     }
 }
 
-impl Forward<4, 4> for MaxPool2D {
-    fn forward(&mut self, input: &Tensor<4>) -> Tensor<4> {
+impl<T, B> Forward<4, 4, T, B> for MaxPool2D<B>
+where
+    T: DataType,
+    B: Pooling,
+{
+    fn forward(&mut self, input: &Tensor<4, T, B>) -> Tensor<4, T, B> {
         let (x, i) = input.max_pool2d(self.kernel_size, self.strides, self.dilations);
         self.indicies = Some(i);
         self.input_shape = Some(*input.shape());
@@ -53,24 +70,36 @@ impl Forward<4, 4> for MaxPool2D {
     }
 }
 
-pub struct MaxPool2DGrad {
-    input: Tensor<4>,
+pub struct MaxPool2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Tensor<4, T, B>,
 }
 
-impl InputGrad<4> for MaxPool2DGrad {
-    fn input(&self) -> Tensor<4> {
+impl<T, B> InputGrad<4, T, B> for MaxPool2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn input(&self) -> Tensor<4, T, B> {
         self.input.clone()
     }
 }
 
-impl Backward<4, 4> for MaxPool2D {
-    type Grad = MaxPool2DGrad;
+impl<T, B> Backward<4, 4, T, B> for MaxPool2D<B>
+where
+    T: DataType,
+    B: Backend,
+{
+    type Grad = MaxPool2DGrad<T, B>;
     #[allow(non_snake_case)]
-    fn backward(&self, next_grad: &Tensor<4>) -> Self::Grad {
+    fn backward(&self, next_grad: &Tensor<4, T, B>) -> Self::Grad {
         let input_shape = self.input_shape.expect("havent forward");
-        let input_strides = Tensor::get_strides(&input_shape);
+        let input_strides = get_strides(&input_shape);
         let indicies = self.indicies.as_ref().expect("havent forward");
-        let mut data = vec![0.0; input_shape.iter().product()];
+        let mut data = vec![T::ZERO; input_shape.iter().product()];
 
         let &[B, H_out, W_out, C] = next_grad.shape();
 
@@ -81,8 +110,8 @@ impl Backward<4, 4> for MaxPool2D {
                         let idx = indicies[&[b, h_out, w_out, c]];
                         let grad = next_grad[&[b, h_out, w_out, c]];
 
-                        let sub_i = (idx as usize) / self.kernel_size.0;
-                        let sub_j = (idx as usize) - sub_i * self.kernel_size.0;
+                        let sub_i = idx / self.kernel_size.0;
+                        let sub_j = idx - sub_i * self.kernel_size.0;
 
                         let i = h_out * self.strides.0 + sub_i * self.dilations.0;
                         let j = w_out * self.strides.1 + sub_j * self.dilations.1;
@@ -101,8 +130,12 @@ impl Backward<4, 4> for MaxPool2D {
     }
 }
 
-impl DynLayer for MaxPool2D {
-    fn forward(&mut self, input: &Tensor<2>) -> Tensor<2> {
+impl<T, B> DynForward<T, B> for MaxPool2D<B>
+where
+    T: DataType,
+    B: Pooling + Reshape,
+{
+    fn dyn_forward(&mut self, input: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         let input = input.reshape(
             self.input_shape
                 .as_ref()
@@ -111,8 +144,14 @@ impl DynLayer for MaxPool2D {
 
         Forward::forward(self, &input).flatten(Some(1), None)
     }
+}
 
-    fn backward(&self, next_grad: &Tensor<2>) -> DynGrad {
+impl<T, B> DynBackward<T, B> for MaxPool2D<B>
+where
+    T: DataType,
+    B: Reshape,
+{
+    fn dyn_backward(&self, next_grad: &Tensor<2, T, B>) -> DynGrad<T, B> {
         let input_shape = self
             .input_shape
             .as_ref()
@@ -122,19 +161,29 @@ impl DynLayer for MaxPool2D {
         let next_grad = next_grad.reshape(&output_shape);
         DynGrad::MaxPool2D(Backward::backward(self, &next_grad))
     }
+}
 
-    fn update(&mut self, _optimizer: &mut DynOptimizer, _grad: &DynGrad) {}
+impl<T, B> DynInputGrad<T, B> for MaxPool2DGrad<T, B>
+where
+    T: DataType,
+    B: Reshape,
+{
+    fn dyn_input(&self) -> Tensor<2, T, B> {
+        self.input.flatten(Some(1), None)
+    }
 }
 
 #[cfg(test)]
 mod max_pool_layer {
     use super::MaxPool2D;
+    use crate::backend::cpu::CPU;
     use crate::nn::{Backward, Forward};
     use crate::tensor;
+    use crate::tensor::Tensor;
 
     #[test]
     fn forward() {
-        let a = tensor!(1, 4, 4, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 4, 1 => [
             1.0, 2.0, 5.0, 3.0,
             3.0, 4.0, 2.0, 1.0,
             3.0, 2.0, 3.0, 7.0,
@@ -155,7 +204,7 @@ mod max_pool_layer {
 
     #[test]
     fn backward() {
-        let a = tensor!(1, 4, 4, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 4, 1 => [
             1.0, 2.0, 5.0, 3.0,
             3.0, 4.0, 2.0, 1.0,
             3.0, 2.0, 3.0, 7.0,
@@ -184,7 +233,7 @@ mod max_pool_layer {
 
     #[test]
     fn misalign() {
-        let a = tensor!(1, 4, 5, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 5, 1 => [
             1.0, 2.0, 5.0, 3.0, 10.0,
             3.0, 4.0, 2.0, 1.0, 10.0,
             3.0, 2.0, 3.0, 7.0, 10.0,
@@ -213,7 +262,7 @@ mod max_pool_layer {
 
     #[test]
     fn forward_overlap() {
-        let a = tensor!(1, 4, 4, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 4, 1 => [
             1.0, 2.0, 5.0, 3.0,
             3.0, 4.0, 2.0, 1.0,
             3.0, 2.0, 3.0, 7.0,
@@ -235,7 +284,7 @@ mod max_pool_layer {
 
     #[test]
     fn backward_overlap() {
-        let a = tensor!(1, 4, 4, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 4, 1 => [
             1.0, 2.0, 5.0, 3.0,
             3.0, 4.0, 2.0, 1.0,
             3.0, 2.0, 3.0, 7.0,
@@ -269,7 +318,7 @@ mod max_pool_layer {
 
     #[test]
     fn dilate() {
-        let a = tensor!(1, 4, 4, 1 => [
+        let a: Tensor<_, _, CPU> = tensor!(1, 4, 4, 1 => [
             1.0, 2.0, 5.0, 3.0,
             3.0, 4.0, 2.0, 1.0,
             3.0, 2.0, 3.0, 7.0,

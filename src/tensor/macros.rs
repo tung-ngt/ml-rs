@@ -10,8 +10,8 @@ macro_rules! tensor {
 
     ($($shape:expr),+ => [$($a:expr),+] ) => {{
         let shape: [usize; tensor!(@count_ele; $($shape),+)] = [$($shape),+];
-        let strides = $crate::tensor::Tensor::get_strides(&shape);
-        let data: Vec<f32> = vec![$($a),+];
+        let strides = $crate::tensor::tensor_struct::get_strides(&shape);
+        let data = vec![$($a),+];
         const {
             assert!(
                 tensor!(@count_ele_dims; $($shape),+) == tensor!(@count_ele; $($a),+),
@@ -27,9 +27,11 @@ macro_rules! tensor {
 
 #[cfg(test)]
 mod tensor_macro_tests {
+    use crate::{backend::cpu::CPU, tensor::Tensor};
+
     #[test]
     fn nested_3() {
-        let a = tensor!(2, 3, 2 => [
+        let a: Tensor<_, _, CPU> = tensor!(2, 3, 2 => [
             [[1.0, -1.0], [2.0, -2.0], [3.0, -3.0]],
             [[4.0, -4.0], [5.0, -5.0], [6.0, -6.0]]
         ]);
@@ -49,7 +51,7 @@ mod tensor_macro_tests {
 
     #[test]
     fn vec() {
-        let a = tensor!(5 => [1.0, 2.0, 3.0, 4.0, 5.0]);
+        let a: Tensor<_, _, CPU> = tensor!(5 => [1.0, 2.0, 3.0, 4.0, 5.0]);
         let data = [1.0, 2.0, 3.0, 4.0, 5.0];
 
         assert!(a.shape() == &[5]);
@@ -60,7 +62,7 @@ mod tensor_macro_tests {
 
     #[test]
     fn matrix_flatten() {
-        let a = tensor!(2, 3 => [
+        let a: Tensor<_, _, CPU> = tensor!(2, 3 => [
             1.0, 2.0, 3.0, 4.0, 5.0, 6.0
         ]);
         let data = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
@@ -75,7 +77,7 @@ mod tensor_macro_tests {
 
     #[test]
     fn matrix() {
-        let a = tensor!(2, 3 => [
+        let a: Tensor<_, _, CPU> = tensor!(2, 3 => [
             [1.0, 2.0, 3.0],
             [4.0, 5.0, 6.0]
         ]);
@@ -91,7 +93,7 @@ mod tensor_macro_tests {
 
     #[test]
     fn tensor_4d() {
-        let a = tensor!(2, 3, 5, 5 => [
+        let a: Tensor<_, _, CPU> = tensor!(2, 3, 5, 5 => [
             [
                 [
                     [1.0, 1.0, 1.0, 1.0, 1.0],

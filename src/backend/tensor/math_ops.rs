@@ -1,7 +1,7 @@
 use crate::{
     backend::Backend,
-    tensor::temp::{
-        datatype::{DataType, FromDataType},
+    tensor::{
+        datatype::{DataType, LossyFromDataType},
         Tensor,
     },
 };
@@ -133,14 +133,14 @@ where
 
     fn mean<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + FromDataType<usize>,
+        T: DataType + LossyFromDataType<usize>,
     {
         unimplemented!()
     }
 
     fn var<const D: usize, T>(_tensor: &Tensor<D, T, Self>) -> T
     where
-        T: DataType + ops::Neg<Output = T> + FromDataType<usize>,
+        T: DataType + ops::Neg<Output = T> + LossyFromDataType<usize>,
     {
         unimplemented!()
     }

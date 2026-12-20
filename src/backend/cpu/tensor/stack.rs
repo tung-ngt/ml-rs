@@ -1,6 +1,10 @@
 use crate::{
     backend::{cpu::CPU, tensor::stack::Stack},
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{
+        datatype::DataType,
+        tensor_struct::{flat_to_nd_index, get_strides},
+        Tensor,
+    },
 };
 
 impl Stack for CPU {
@@ -13,7 +17,7 @@ impl Stack for CPU {
         let no_tensors = tensors.iter().len();
         let shape = tensors[0].shape();
         let no_elements = tensors[0].no_elements();
-        let strides = Tensor::<IN_D, T, Self>::get_strides(shape);
+        let strides = get_strides(shape);
 
         let mut new_data = Vec::with_capacity(no_tensors * no_elements);
         let mut new_shape = [0; OUT_D];
@@ -25,16 +29,10 @@ impl Stack for CPU {
 
         for tensor in tensors {
             for flat_index in 0..no_elements {
-                let multi_dim_index =
-                    Tensor::<IN_D, T, Self>::flat_to_nd_index(flat_index, &strides);
+                let multi_dim_index = flat_to_nd_index(flat_index, &strides);
                 new_data.push(tensor[&multi_dim_index]);
             }
         }
-        Tensor::with_data(
-            &new_shape,
-            &Tensor::<OUT_D, T, Self>::get_strides(&new_shape),
-            0,
-            new_data.into(),
-        )
+        Tensor::with_data(&new_shape, &get_strides(&new_shape), 0, new_data.into())
     }
 }

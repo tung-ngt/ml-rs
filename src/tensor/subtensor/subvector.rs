@@ -1,8 +1,14 @@
-use super::TensorIndex;
-use crate::tensor::Tensor;
+use crate::{
+    backend::tensor::subtensor::SubTensor,
+    tensor::{datatype::DataType, subtensor::TensorIndex, Tensor},
+};
 
-impl Tensor<1> {
-    pub fn subvector(&self, index: impl TensorIndex) -> Tensor<1> {
+impl<T, B> Tensor<1, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn subvector(&self, index: impl TensorIndex) -> Tensor<1, T, B> {
         let &[size] = self.shape();
 
         let (start, end) = index.bound();
@@ -25,24 +31,17 @@ impl Tensor<1> {
             size,
         );
 
-        let strides = self.strides();
-        let offset = self.offset();
-
-        Tensor::vector_with_data(
-            end - start,
-            strides[0],
-            offset + start * strides[0],
-            self.data(),
-        )
+        B::subvector(self, index)
     }
 }
 
 #[cfg(test)]
 mod subvector_tests {
-    use crate::tensor;
+    use crate::{backend::cpu::CPU, tensor, tensor::Tensor};
+
     #[test]
     fn subvector() {
-        let a1 = tensor!(5 => [1.0, 2.0, 3.0, 4.0, 5.0]);
+        let a1: Tensor<_, _, CPU> = tensor!(5 => [1.0, 2.0, 3.0, 4.0, 5.0]);
 
         let a2 = tensor!(1 => [3.0]);
         let a3 = tensor!(2 => [2.0, 3.0]);

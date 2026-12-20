@@ -1,9 +1,6 @@
 use crate::{
     backend::{cpu::CPU, tensor::conv::Conv},
-    tensor::{
-        conv::conv_output_shape,
-        temp::{datatype::DataType, Tensor},
-    },
+    tensor::{conv::conv_output_shape, datatype::DataType, tensor_struct::get_strides, Tensor},
 };
 
 impl Conv for CPU {
@@ -48,11 +45,6 @@ impl Conv for CPU {
             }
         }
 
-        Tensor::<4, T, Self>::with_data(
-            &out_shape,
-            &Tensor::<4, T, Self>::get_strides(&out_shape),
-            0,
-            data.into(),
-        )
+        Tensor::<4, T, Self>::with_data(&out_shape, &get_strides(&out_shape), 0, data.into())
     }
 }

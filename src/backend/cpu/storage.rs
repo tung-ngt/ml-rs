@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
-use crate::{backend::storage::Storage, tensor::temp::datatype::DataType};
+use crate::{backend::storage::Storage, tensor::datatype::DataType};
 
+#[derive(Clone)]
 pub struct CPUStorage<T>
 where
     T: DataType,

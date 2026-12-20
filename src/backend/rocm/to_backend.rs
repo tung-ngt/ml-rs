@@ -4,7 +4,7 @@ use crate::{
         rocm::{storage::ROCmStorage, ROCm},
         to_backend::ToBackEnd,
     },
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{datatype::DataType, Tensor},
 };
 
 impl ToBackEnd<ROCm> for CPU {

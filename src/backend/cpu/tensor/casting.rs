@@ -3,7 +3,7 @@ use crate::{
         cpu::{storage::CPUStorage, CPU},
         tensor::casting::Casting,
     },
-    tensor::temp::{
+    tensor::{
         datatype::{DataType, FromDataType, LossyFromDataType},
         Tensor,
     },

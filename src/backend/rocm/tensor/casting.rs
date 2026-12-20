@@ -1,6 +1,6 @@
 use crate::{
     backend::{rocm::ROCm, tensor::casting::Casting},
-    tensor::temp::{
+    tensor::{
         datatype::{DataType, FromDataType, LossyFromDataType},
         Tensor,
     },

@@ -1,74 +1,102 @@
 use crate::{
-    nn::{optimizer::DynOptimizer, Backward, DynLayer, Forward, InputGrad},
-    tensor::Tensor,
+    backend::{tensor::math_ops::MathOps, Backend},
+    nn::{
+        dynamic_layer::{DynBackward, DynForward, DynGrad, DynInputGrad},
+        Backward, Forward, InputGrad,
+    },
+    tensor::{
+        datatype::{DataType, LossyFromDataType},
+        Tensor,
+    },
 };
 
-use super::DynGrad;
-pub struct LeakyReLU<const INPUT_DIMENSIONS: usize> {
-    input: Option<Tensor<INPUT_DIMENSIONS>>,
-    negative_slope: f32,
+pub struct LeakyReLU<const D: usize, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Option<Tensor<D, T, B>>,
+    negative_slope: T,
 }
 
-impl<const INPUT_DIMENSIONS: usize> Default for LeakyReLU<INPUT_DIMENSIONS> {
+impl<const D: usize, T, B> Default for LeakyReLU<D, T, B>
+where
+    T: DataType + LossyFromDataType<f32>,
+    B: Backend,
+{
     fn default() -> Self {
         Self {
             input: None,
-            negative_slope: 0.01,
+            negative_slope: T::lossy_from(0.01),
         }
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> LeakyReLU<INPUT_DIMENSIONS> {
-    pub fn new(negative_slope: f32) -> Self {
+impl<const D: usize, T, B> LeakyReLU<D, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    pub fn new(negative_slope: T) -> Self {
         Self {
             input: None,
             negative_slope,
         }
     }
 
-    fn leaky_relu(&self, x: f32) -> f32 {
-        if x > 0.0 {
+    fn leaky_relu(&self, x: T) -> T {
+        if x > T::ZERO {
             x
         } else {
             self.negative_slope * x
         }
     }
 
-    fn derivative(&self, x: f32) -> f32 {
-        if x > 0.0 {
-            1.0
+    fn derivative(&self, x: T) -> T {
+        if x > T::ZERO {
+            T::ONE
         } else {
             self.negative_slope
         }
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> Forward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
-    for LeakyReLU<INPUT_DIMENSIONS>
+impl<const D: usize, T, B> Forward<D, D, T, B> for LeakyReLU<D, T, B>
+where
+    T: DataType,
+    B: MathOps,
 {
-    fn forward(&mut self, input: &Tensor<INPUT_DIMENSIONS>) -> Tensor<INPUT_DIMENSIONS> {
+    fn forward(&mut self, input: &Tensor<D, T, B>) -> Tensor<D, T, B> {
         self.input = Some(input.clone());
         input.apply(|x| self.leaky_relu(x))
     }
 }
 
-pub struct LeakyReLUGrad<const INPUT_DIMENSIONS: usize> {
-    input: Tensor<INPUT_DIMENSIONS>,
+pub struct LeakyReLUGrad<const D: usize, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Tensor<D, T, B>,
 }
 
-impl<const INPUT_DIMENSIONS: usize> InputGrad<INPUT_DIMENSIONS>
-    for LeakyReLUGrad<INPUT_DIMENSIONS>
+impl<const D: usize, T, B> InputGrad<D, T, B> for LeakyReLUGrad<D, T, B>
+where
+    T: DataType,
+    B: Backend,
 {
-    fn input(&self) -> Tensor<INPUT_DIMENSIONS> {
+    fn input(&self) -> Tensor<D, T, B> {
         self.input.clone()
     }
 }
 
-impl<const INPUT_DIMENSIONS: usize> Backward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
-    for LeakyReLU<INPUT_DIMENSIONS>
+impl<const D: usize, T, B> Backward<D, D, T, B> for LeakyReLU<D, T, B>
+where
+    T: DataType,
+    B: MathOps,
 {
-    type Grad = LeakyReLUGrad<INPUT_DIMENSIONS>;
-    fn backward(&self, next_grad: &Tensor<INPUT_DIMENSIONS>) -> Self::Grad {
+    type Grad = LeakyReLUGrad<D, T, B>;
+    fn backward(&self, next_grad: &Tensor<D, T, B>) -> Self::Grad {
         Self::Grad {
             input: self
                 .input
@@ -80,14 +108,32 @@ impl<const INPUT_DIMENSIONS: usize> Backward<INPUT_DIMENSIONS, INPUT_DIMENSIONS>
     }
 }
 
-impl DynLayer for LeakyReLU<2> {
-    fn forward(&mut self, input: &Tensor<2>) -> Tensor<2> {
+impl<T, B> DynForward<T, B> for LeakyReLU<2, T, B>
+where
+    T: DataType,
+    B: MathOps,
+{
+    fn dyn_forward(&mut self, input: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         Forward::forward(self, input)
     }
+}
 
-    fn backward(&self, next_grad: &Tensor<2>) -> DynGrad {
+impl<T, B> DynBackward<T, B> for LeakyReLU<2, T, B>
+where
+    T: DataType,
+    B: MathOps,
+{
+    fn dyn_backward(&self, next_grad: &Tensor<2, T, B>) -> DynGrad<T, B> {
         DynGrad::LeakyReLU(Backward::backward(self, next_grad))
     }
+}
 
-    fn update(&mut self, _optimizer: &mut DynOptimizer, _grad: &DynGrad) {}
+impl<T, B> DynInputGrad<T, B> for LeakyReLUGrad<2, T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn dyn_input(&self) -> Tensor<2, T, B> {
+        self.input.clone()
+    }
 }

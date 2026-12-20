@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use crate::tensor::temp::datatype::DataType;
+use crate::tensor::datatype::DataType;
 
 pub trait Storage<T>
 where
     T: DataType,
+    Self: Clone,
 {
     fn with_data(data: Arc<[T]>) -> Self;
     fn filled(size: usize, value: T) -> Self;

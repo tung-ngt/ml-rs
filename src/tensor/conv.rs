@@ -1,4 +1,7 @@
-use super::Tensor;
+use crate::{
+    backend::tensor::conv::Conv,
+    tensor::{datatype::DataType, Tensor},
+};
 
 pub fn conv_output_shape(
     images_size: &[usize; 4],
@@ -27,7 +30,11 @@ pub fn conv_unused_inputs(
     (unused_h, unused_w)
 }
 
-impl Tensor<4> {
+impl<T, B> Tensor<4, T, B>
+where
+    T: DataType,
+    B: Conv,
+{
     /// Apply 2D convolution on a matrix
     /// Note that this function actually just do cross correlation
     /// Note that this operation does not add padding
@@ -38,15 +45,16 @@ impl Tensor<4> {
     /// H_out = (H - H_k)/2 + 1
     /// W_out = (W - W_k)/2 + 1
     #[allow(non_snake_case)]
-    pub fn conv2d(&self, kernels: &Tensor<4>, strides: (usize, usize)) -> Tensor<4> {
+    pub fn conv2d(&self, kernels: &Tensor<4, T, B>, strides: (usize, usize)) -> Tensor<4, T, B> {
         assert!(
             strides.0 > 0 && strides.1 > 0,
             "stride must be > 0 got: {:?}",
             strides
         );
 
-        let &[_, H_k, W_k, C] = kernels.shape();
-        let &[_, _, _, C_in] = self.shape();
+        let batch_images = &self;
+        let &[_, _H_k, _W_k, C] = kernels.shape();
+        let &[_, _, _, C_in] = batch_images.shape();
         assert!(
             C_in == C,
             "Image and kernel channels do not match image channels: {}, kernel channels: {}",
@@ -54,53 +62,26 @@ impl Tensor<4> {
             C
         );
 
-        let out_shape = conv_output_shape(self.shape(), kernels.shape(), strides);
-        let [B, H_out, W_out, C_out] = out_shape;
-
-        let mut data = Vec::with_capacity(out_shape.iter().product());
-
-        for b in 0..B {
-            for h_out in 0..H_out {
-                for w_out in 0..W_out {
-                    for c_out in 0..C_out {
-                        let mut pixel_sum = 0.0;
-
-                        for h_k in 0..H_k {
-                            for w_k in 0..W_k {
-                                for c_in in 0..C_in {
-                                    pixel_sum += self[&[
-                                        b,
-                                        h_out * strides.0 + h_k,
-                                        w_out * strides.1 + w_k,
-                                        c_in,
-                                    ]] * kernels[&[c_out, h_k, w_k, c_in]];
-                                }
-                            }
-                        }
-
-                        data.push(pixel_sum);
-                    }
-                }
-            }
-        }
-
-        Tensor::with_data(&out_shape, &Tensor::get_strides(&out_shape), 0, data.into())
+        B::conv2d(batch_images, kernels, strides)
     }
 }
 
 #[cfg(test)]
 mod conv_tests {
-    use crate::tensor;
-    use crate::tensor::{
-        pad::{pad2d_same_size, PaddingType},
-        Tensor,
+    use crate::{
+        backend::cpu::CPU,
+        tensor,
+        tensor::{
+            pad::{pad2d_same_size, PaddingType},
+            Tensor,
+        },
     };
 
     #[test]
     fn conv() {
-        let a1 = Tensor::<3>::filled(&[5, 5, 1], 1.0);
-        let a2 = Tensor::<3>::filled(&[5, 5, 1], 2.0);
-        let a = Tensor::stack(&[a1, a2]);
+        let a1 = Tensor::<_, _, CPU>::filled(&[5, 5, 1], 1.0);
+        let a2 = Tensor::<_, _, CPU>::filled(&[5, 5, 1], 2.0);
+        let a = Tensor::<3, _, CPU>::stack(&[a1, a2]);
         let kernel = tensor!(1, 3, 3, 1 => [
             1.0, 1.0, 1.0,
             1.0, 1.0, 1.0,

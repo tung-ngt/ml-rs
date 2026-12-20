@@ -1,6 +1,6 @@
 use crate::{
     backend::{cpu::CPU, tensor::subtensor::SubTensor, Backend},
-    tensor::temp::{datatype::DataType, subtensor::TensorIndex, Tensor},
+    tensor::{datatype::DataType, subtensor::TensorIndex, Tensor},
 };
 
 impl SubTensor for CPU

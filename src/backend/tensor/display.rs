@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::{
     backend::Backend,
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{datatype::DataType, Tensor},
 };
 
 pub trait TensorDisplay

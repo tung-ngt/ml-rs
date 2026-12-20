@@ -1,6 +1,10 @@
 use crate::{
     backend::{cpu::CPU, tensor::reverse::Reverse},
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{
+        datatype::DataType,
+        tensor_struct::{flat_to_nd_index, get_strides},
+        Tensor,
+    },
 };
 
 impl Reverse for CPU {
@@ -13,10 +17,10 @@ impl Reverse for CPU {
     {
         let mut reverse_data = Vec::with_capacity(tensor.no_elements());
         let shape = tensor.shape();
-        let strides = Tensor::<D, T, Self>::get_strides(shape);
+        let strides = get_strides(shape);
         let mut multi_dim_index: [usize; D];
         for flat_index in 0..tensor.no_elements() {
-            multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
+            multi_dim_index = flat_to_nd_index(flat_index, &strides);
 
             for d in reverse_dims {
                 multi_dim_index[*d] = shape[*d] - multi_dim_index[*d] - 1;
@@ -33,11 +37,11 @@ impl Reverse for CPU {
     {
         let mut reverse_data = Vec::with_capacity(tensor.no_elements());
         let shape = tensor.shape();
-        let strides = Tensor::<D, T, Self>::get_strides(shape);
+        let strides = get_strides(shape);
         let mut multi_dim_index: [usize; D];
 
         for flat_index in (0..tensor.no_elements()).rev() {
-            multi_dim_index = Tensor::<D, T, Self>::flat_to_nd_index(flat_index, &strides);
+            multi_dim_index = flat_to_nd_index(flat_index, &strides);
             reverse_data.push(tensor[&multi_dim_index]);
         }
 

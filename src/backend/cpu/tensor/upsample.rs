@@ -1,6 +1,8 @@
 use crate::{
     backend::{cpu::CPU, tensor::upsample::Upsample},
-    tensor::temp::{datatype::DataType, upsample::dilate_output_shape, Tensor},
+    tensor::{
+        datatype::DataType, tensor_struct::get_strides, upsample::dilate_output_shape, Tensor,
+    },
 };
 
 impl Upsample for CPU {
@@ -13,7 +15,7 @@ impl Upsample for CPU {
         T: DataType,
     {
         let dilate_shape = dilate_output_shape(batch_inputs.shape(), dilations);
-        let dilate_strides = Tensor::<4, T, Self>::get_strides(&dilate_shape);
+        let dilate_strides = get_strides(&dilate_shape);
         let mut data = vec![T::ZERO; dilate_shape.iter().product()];
 
         let &[B, H, W, C] = batch_inputs.shape();

@@ -1,6 +1,6 @@
 use crate::{
     backend::Backend,
-    tensor::temp::{
+    tensor::{
         datatype::DataType,
         pad::{PaddingSize, PaddingType},
         Tensor,

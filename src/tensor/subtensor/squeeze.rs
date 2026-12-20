@@ -1,100 +1,64 @@
-use crate::tensor::Tensor;
+use crate::{
+    backend::tensor::subtensor::SubTensor,
+    tensor::{datatype::DataType, Tensor},
+};
 
-impl Tensor<2> {
-    pub fn squeeze(&self, removed_dim: usize) -> Tensor<1> {
-        let &[rows, cols] = self.shape();
-        let &[row_stride, col_stride] = self.strides();
+impl<T, B> Tensor<2, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn squeeze(&self, removed_dim: usize) -> Tensor<1, T, B> {
         assert!(
             removed_dim < 2,
-            "Cannot squeeze dim {} for matrix {}x{}",
+            "Cannot squeeze dim {} for matrix {:?}",
             removed_dim,
-            rows,
-            cols
+            self.shape()
         );
-
-        let new_shape = if removed_dim == 0 { cols } else { rows };
-
-        let new_stride = if removed_dim == 0 {
-            col_stride
-        } else {
-            row_stride
-        };
-        Tensor::vector_with_data(new_shape, new_stride, self.offset(), self.data())
+        B::squeeze_2d(self, removed_dim)
     }
 }
 
-impl Tensor<3> {
-    pub fn squeeze(&self, removed_dim: usize) -> Tensor<2> {
-        let shape = self.shape();
-        let strides = self.strides();
-
+impl<T, B> Tensor<3, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn squeeze(&self, removed_dim: usize) -> Tensor<2, T, B> {
         assert!(
             removed_dim < 3,
             "Cannot squeeze dim {} for tensor {:?}",
             removed_dim,
-            shape
+            self.shape()
         );
 
-        let new_shape: Vec<_> = shape
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| if i != removed_dim { Some(s) } else { None })
-            .collect();
-
-        let new_strides: Vec<_> = strides
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| if i != removed_dim { Some(s) } else { None })
-            .collect();
-
-        Tensor::matrix_with_data(
-            *new_shape[0],
-            *new_shape[1],
-            &[*new_strides[0], *new_strides[1]],
-            self.offset(),
-            self.data(),
-        )
+        B::squeeze_3d(self, removed_dim)
     }
 }
 
-impl Tensor<4> {
-    pub fn squeeze(&self, removed_dim: usize) -> Tensor<3> {
-        let shape = self.shape();
-        let strides = self.strides();
-
+impl<T, B> Tensor<4, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn squeeze(&self, removed_dim: usize) -> Tensor<3, T, B> {
         assert!(
             removed_dim < 4,
             "Cannot squeeze dim {} for tensor {:?}",
             removed_dim,
-            shape
+            self.shape()
         );
-
-        let new_shape: Vec<_> = shape
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| if i != removed_dim { Some(s) } else { None })
-            .collect();
-
-        let new_shape = [*new_shape[0], *new_shape[1], *new_shape[2]];
-
-        let new_strides: Vec<_> = strides
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| if i != removed_dim { Some(s) } else { None })
-            .collect();
-        let new_strides = [*new_strides[0], *new_strides[1], *new_strides[2]];
-
-        Tensor::with_data(&new_shape, &new_strides, self.offset(), self.data())
+        B::squeeze_4d(self, removed_dim)
     }
 }
 
 #[cfg(test)]
 mod tensor_squeeze_tests {
-    use crate::tensor;
+    use crate::{backend::cpu::CPU, tensor, tensor::Tensor};
 
     #[test]
     fn matrix() {
-        let a = tensor!(2 => [1.0, 2.0]);
+        let a: Tensor<_, _, CPU> = tensor!(2 => [1.0, 2.0]);
         let b = tensor!(1, 2 => [[1.0, 2.0]]);
         let c = tensor!(2, 1 => [
             [1.0],
@@ -107,7 +71,7 @@ mod tensor_squeeze_tests {
 
     #[test]
     fn tensor_3d() {
-        let a = tensor!(2, 2 => [
+        let a: Tensor<_, _, CPU> = tensor!(2, 2 => [
             [1.0, 2.0],
             [3.0, 4.0]
         ]);
@@ -133,7 +97,7 @@ mod tensor_squeeze_tests {
 
     #[test]
     fn tensor_4d() {
-        let a = tensor!(3, 2, 2 => [
+        let a: Tensor<_, _, CPU> = tensor!(3, 2, 2 => [
             [
                 [1.0, 1.0],
                 [1.0, 1.0]

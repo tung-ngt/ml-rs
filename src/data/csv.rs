@@ -3,7 +3,10 @@ use std::{
     io::{self, BufRead, BufReader},
 };
 
-use crate::tensor::Tensor;
+use crate::{
+    backend::cpu::CPU,
+    tensor::{tensor_struct::get_strides, Tensor},
+};
 
 #[derive(Debug)]
 pub enum ReadCSVError {
@@ -25,7 +28,10 @@ impl From<io::Error> for ReadCSVError {
     }
 }
 
-pub fn read_csv(filename: &str, skip_header: Option<usize>) -> Result<Tensor<2>, ReadCSVError> {
+pub fn read_csv(
+    filename: &str,
+    skip_header: Option<usize>,
+) -> Result<Tensor<2, f32, CPU>, ReadCSVError> {
     let file = File::open(filename)?;
     let buf_reader = BufReader::new(file);
 
@@ -64,6 +70,6 @@ pub fn read_csv(filename: &str, skip_header: Option<usize>) -> Result<Tensor<2>,
     }
 
     let shape = [no_rows, prev_cols];
-    let strides = Tensor::get_strides(&shape);
+    let strides = get_strides(&shape);
     Ok(Tensor::with_data(&shape, &strides, 0, data.into()))
 }

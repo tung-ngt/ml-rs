@@ -1,41 +1,22 @@
-use super::Tensor;
+use crate::{
+    backend::tensor::stack::Stack,
+    tensor::{datatype::DataType, Tensor},
+};
 
-impl<const NO_DIMENSIONS: usize> Tensor<NO_DIMENSIONS> {
+impl<const IN_D: usize, T, B> Tensor<IN_D, T, B>
+where
+    T: DataType,
+    B: Stack,
+{
     /// Unfinised stacking
-    pub fn stack<const OUTPUT_DIMENSIONS: usize>(
-        tensors: &[Tensor<NO_DIMENSIONS>],
-    ) -> Tensor<OUTPUT_DIMENSIONS> {
-        let no_tensors = tensors.iter().len();
-        let shape = tensors[0].shape();
-        let no_elements = tensors[0].no_elements();
-
-        let mut new_data = Vec::with_capacity(no_tensors * no_elements);
-        let mut new_shape = [0; OUTPUT_DIMENSIONS];
-        new_shape[0] = no_tensors;
-
-        for (i, s) in shape.iter().enumerate() {
-            new_shape[i + 1] = *s;
-        }
-
-        for tensor in tensors {
-            for flat_index in 0..no_elements {
-                let multi_dim_index = Tensor::flat_to_nd_index(flat_index, shape);
-                new_data.push(tensor[&multi_dim_index]);
-            }
-        }
-        Tensor::with_data(
-            &new_shape,
-            &Tensor::get_strides(&new_shape),
-            0,
-            new_data.into(),
-        )
+    pub fn stack<const OUT_D: usize>(tensors: &[Tensor<IN_D, T, B>]) -> Tensor<OUT_D, T, B> {
+        B::stack(tensors)
     }
 }
 
 #[cfg(test)]
 mod test {
-    use crate::tensor;
-    use crate::tensor::Tensor;
+    use crate::{backend::cpu::CPU, tensor, tensor::Tensor};
 
     #[test]
     fn stack() {
@@ -51,7 +32,7 @@ mod test {
             1.0,1.0, 1.0,1.0, 1.0,1.0
         ]);
 
-        let c = Tensor::stack(&[a, b]);
+        let c = Tensor::<3, _, CPU>::stack(&[a, b]);
 
         let d = tensor!(2, 3, 3, 2 => [
             0.0,0.0, 0.0,0.0, 0.0,0.0,

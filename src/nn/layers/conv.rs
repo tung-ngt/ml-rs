@@ -1,24 +1,42 @@
 use crate::{
-    nn::{optimizer::DynOptimizer, Backward, DynLayer, Forward, InputGrad, Optimizer, Update},
+    backend::{
+        tensor::{
+            conv::Conv, math_ops::MathOps, pad::Pad, reshape::Reshape, reverse::Reverse,
+            upsample::Upsample,
+        },
+        Backend,
+    },
+    nn::{
+        dynamic_layer::{DynBackward, DynForward, DynGrad, DynInputGrad},
+        Backward, Forward, InputGrad, Optimizer, Update,
+    },
     tensor::{
         conv::{conv_output_shape, conv_unused_inputs},
+        datatype::{DataType, LossyFromDataType},
         pad::{pad2d_full_size, PaddingSize, PaddingType},
         upsample::dilate_output_shape,
         Tensor,
     },
 };
 
-use super::DynGrad;
-pub struct Conv2D {
+pub struct Conv2D<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
     input_shape: Option<[usize; 4]>,
-    input: Option<Tensor<4>>,
-    weights: Tensor<4>,
-    biases: Tensor<1>,
+    input: Option<Tensor<4, T, B>>,
+    weights: Tensor<4, T, B>,
+    biases: Tensor<1, T, B>,
     strides: (usize, usize),
     dilations: (usize, usize),
 }
 
-impl Conv2D {
+impl<T, B> Conv2D<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
     pub fn new(
         c_in: usize,
         c_out: usize,
@@ -29,8 +47,8 @@ impl Conv2D {
         Self {
             input_shape: None,
             input: None,
-            weights: Tensor::filled(&[c_out, kernel_size.0, kernel_size.1, c_in], 1.0),
-            biases: Tensor::vector_filled(4, 1.0),
+            weights: Tensor::filled(&[c_out, kernel_size.0, kernel_size.1, c_in], T::ONE),
+            biases: Tensor::vector_filled(4, T::ONE),
             strides,
             dilations,
         }
@@ -45,7 +63,7 @@ impl Conv2D {
         random_generator: &mut G,
     ) -> Self
     where
-        G: FnMut() -> f32,
+        G: FnMut() -> T,
     {
         Self {
             input_shape: None,
@@ -54,7 +72,7 @@ impl Conv2D {
                 &[c_out, kernel_size.0, kernel_size.1, c_in],
                 random_generator,
             ),
-            biases: Tensor::vector_filled(4, 1.0),
+            biases: Tensor::vector_random(4, random_generator),
             strides,
             dilations,
         }
@@ -68,13 +86,13 @@ impl Conv2D {
         random_generator: &mut G,
     ) -> Self
     where
-        G: FnMut() -> f32,
+        G: FnMut() -> T,
     {
         Self {
             input_shape: Some(*image_shape),
             input: None,
             weights: Tensor::random(kernel_shape, random_generator),
-            biases: Tensor::vector_filled(4, 1.0),
+            biases: Tensor::vector_random(4, random_generator),
             strides,
             dilations,
         }
@@ -89,15 +107,15 @@ impl Conv2D {
         Self {
             input_shape: Some(*image_shape),
             input: None,
-            weights: Tensor::filled(kernel_shape, 1.0),
-            biases: Tensor::vector_filled(4, 1.0),
+            weights: Tensor::filled(kernel_shape, T::ONE),
+            biases: Tensor::vector_filled(4, T::ONE),
             strides,
             dilations,
         }
     }
 
     pub fn with_kernel(
-        kernels: Tensor<4>,
+        kernels: Tensor<4, T, B>,
         strides: (usize, usize),
         dilations: (usize, usize),
     ) -> Self {
@@ -105,35 +123,51 @@ impl Conv2D {
             input_shape: None,
             input: None,
             weights: kernels,
-            biases: Tensor::vector_filled(4, 1.0),
+            biases: Tensor::vector_filled(4, T::ONE),
             strides,
             dilations,
         }
     }
 }
 
-impl Forward<4, 4> for Conv2D {
-    fn forward(&mut self, input: &Tensor<4>) -> Tensor<4> {
+impl<T, B> Forward<4, 4, T, B> for Conv2D<T, B>
+where
+    T: DataType,
+    B: Conv + Upsample,
+{
+    fn forward(&mut self, input: &Tensor<4, T, B>) -> Tensor<4, T, B> {
         self.input = Some(input.clone());
         input.conv2d(&self.weights.dilate2d(self.dilations), self.strides)
     }
 }
 
-pub struct Conv2DGrad {
-    input: Tensor<4>,
-    weights: Tensor<4>,
-    biases: Tensor<1>,
+pub struct Conv2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    input: Tensor<4, T, B>,
+    weights: Tensor<4, T, B>,
+    biases: Tensor<1, T, B>,
 }
 
-impl InputGrad<4> for Conv2DGrad {
-    fn input(&self) -> Tensor<4> {
+impl<T, B> InputGrad<4, T, B> for Conv2DGrad<T, B>
+where
+    T: DataType,
+    B: Backend,
+{
+    fn input(&self) -> Tensor<4, T, B> {
         self.input.clone()
     }
 }
 
-impl Backward<4, 4> for Conv2D {
-    type Grad = Conv2DGrad;
-    fn backward(&self, next_grad: &Tensor<4>) -> Self::Grad {
+impl<T, B> Backward<4, 4, T, B> for Conv2D<T, B>
+where
+    T: DataType,
+    B: Conv + Pad + Upsample + MathOps + Reverse,
+{
+    type Grad = Conv2DGrad<T, B>;
+    fn backward(&self, next_grad: &Tensor<4, T, B>) -> Self::Grad {
         let input = self.input.as_ref().expect("havent forward");
 
         let &[_, h_in, w_in, _] = input.shape();
@@ -194,16 +228,27 @@ impl Backward<4, 4> for Conv2D {
     }
 }
 
-impl Update for Conv2D {
-    type Grad = Conv2DGrad;
-    fn update(&mut self, optimizer: &mut impl Optimizer, grad: &Self::Grad) {
+impl<T, B> Update<B> for Conv2D<T, B>
+where
+    T: DataType + LossyFromDataType<f32>,
+    B: Backend,
+{
+    type Grad = Conv2DGrad<T, B>;
+    fn update<O>(&mut self, optimizer: &mut O, grad: &Self::Grad)
+    where
+        O: Optimizer<B>,
+    {
         optimizer.step(&mut self.weights, &grad.weights);
         optimizer.step(&mut self.biases, &grad.biases);
     }
 }
 
-impl DynLayer for Conv2D {
-    fn forward(&mut self, input: &Tensor<2>) -> Tensor<2> {
+impl<T, B> DynForward<T, B> for Conv2D<T, B>
+where
+    T: DataType,
+    B: Conv + Upsample + Reshape,
+{
+    fn dyn_forward(&mut self, input: &Tensor<2, T, B>) -> Tensor<2, T, B> {
         let input_shape = self
             .input_shape
             .as_ref()
@@ -212,8 +257,13 @@ impl DynLayer for Conv2D {
         let input = input.reshape(input_shape);
         Forward::forward(self, &input).flatten(Some(1), None)
     }
-
-    fn backward(&self, next_grad: &Tensor<2>) -> DynGrad {
+}
+impl<T, B> DynBackward<T, B> for Conv2D<T, B>
+where
+    T: DataType,
+    B: Conv + Reverse + Reshape + MathOps + Upsample + Pad,
+{
+    fn dyn_backward(&self, next_grad: &Tensor<2, T, B>) -> DynGrad<T, B> {
         let image_shape = self
             .input_shape
             .as_ref()
@@ -222,19 +272,21 @@ impl DynLayer for Conv2D {
         let next_grad = next_grad.reshape(&output_shape);
         DynGrad::Conv2D(Backward::backward(self, &next_grad))
     }
+}
 
-    fn update(&mut self, optimizer: &mut DynOptimizer, grad: &DynGrad) {
-        let DynGrad::Conv2D(grad) = grad else {
-            return;
-        };
-
-        optimizer.step(&mut self.weights, &grad.weights);
-        optimizer.step(&mut self.biases, &grad.biases);
+impl<T, B> DynInputGrad<T, B> for Conv2DGrad<T, B>
+where
+    T: DataType,
+    B: Reshape,
+{
+    fn dyn_input(&self) -> Tensor<2, T, B> {
+        self.input.flatten(Some(1), None)
     }
 }
 
 #[cfg(test)]
 mod conv_layer_tests {
+    use crate::backend::cpu::CPU;
     use crate::nn::layers::conv::{Conv2D, Conv2DGrad};
     use crate::nn::{Backward, Forward};
     use crate::tensor;
@@ -243,8 +295,8 @@ mod conv_layer_tests {
 
     #[test]
     fn forward() {
-        let a1 = Tensor::<3>::filled(&[5, 5, 1], 1.0);
-        let a2 = Tensor::<3>::filled(&[5, 5, 1], 2.0);
+        let a1 = Tensor::<3, _, CPU>::filled(&[5, 5, 1], 1.0);
+        let a2 = Tensor::<3, _, CPU>::filled(&[5, 5, 1], 2.0);
         let a = Tensor::stack(&[a1, a2]);
         let kernel = tensor!(1, 3, 3, 1 => [
             1.0, 1.0, 1.0,
@@ -276,7 +328,7 @@ mod conv_layer_tests {
 
     #[test]
     fn misalign() {
-        let a = Tensor::<4>::filled(&[1, 6, 6, 1], 1.0);
+        let a = Tensor::<4, _, CPU>::filled(&[1, 6, 6, 1], 1.0);
         let kernel = tensor!(1, 3, 3, 1 => [
             1.0, 1.0, 1.0,
             1.0, 1.0, 1.0,
@@ -333,7 +385,7 @@ mod conv_layer_tests {
 
     #[test]
     fn dilate() {
-        let a = Tensor::<4>::filled(&[1, 9, 9, 1], 1.0);
+        let a = Tensor::<4, _, CPU>::filled(&[1, 9, 9, 1], 1.0);
         let kernel = tensor!(1, 3, 3, 1 => [
             1.0, 1.0, 1.0,
             1.0, 1.0, 1.0,
@@ -395,7 +447,7 @@ mod conv_layer_tests {
 
     #[test]
     fn stride_and_dilate() {
-        let a = Tensor::<4>::filled(&[1, 7, 7, 1], 1.0);
+        let a = Tensor::<4, _, CPU>::filled(&[1, 7, 7, 1], 1.0);
         let kernel = tensor!(1, 3, 3, 1 => [
             1.0, 1.0, 1.0,
             1.0, 1.0, 1.0,

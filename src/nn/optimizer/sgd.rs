@@ -1,4 +1,6 @@
+use crate::backend::nn::optimizer::sgd::SGDBackend;
 use crate::nn::Optimizer;
+use crate::tensor::datatype::{DataType, LossyFromDataType};
 use crate::tensor::Tensor;
 
 pub struct SGD {
@@ -22,12 +24,22 @@ impl SGD {
     }
 }
 
-impl Optimizer for SGD {
-    fn step<const WEIGHT_DIMENSIONS: usize>(
+impl<B> Optimizer<B> for SGD
+where
+    B: SGDBackend,
+{
+    fn step<const WEIGHT_D: usize, T>(
         &mut self,
-        weights: &mut Tensor<WEIGHT_DIMENSIONS>,
-        grad: &Tensor<WEIGHT_DIMENSIONS>,
-    ) {
-        *weights = &weights.scale(1.0 - self.l2_penalty) - &(self.learning_rate * grad);
+        weights: &mut Tensor<WEIGHT_D, T, B>,
+        grad: &Tensor<WEIGHT_D, T, B>,
+    ) where
+        T: DataType + LossyFromDataType<f32>,
+    {
+        B::step(
+            weights,
+            grad,
+            T::lossy_from(self.l2_penalty),
+            T::lossy_from(self.learning_rate),
+        );
     }
 }

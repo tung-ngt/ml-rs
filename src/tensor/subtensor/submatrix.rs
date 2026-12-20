@@ -1,8 +1,14 @@
-use super::TensorIndex;
-use crate::tensor::Tensor;
+use crate::{
+    backend::tensor::subtensor::SubTensor,
+    tensor::{datatype::DataType, subtensor::TensorIndex, Tensor},
+};
 
-impl Tensor<2> {
-    pub fn row(&self, index: usize) -> Tensor<2> {
+impl<T, B> Tensor<2, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn row(&self, index: usize) -> Tensor<2, T, B> {
         let &[rows, cols] = self.shape();
         assert!(
             index < rows,
@@ -12,17 +18,10 @@ impl Tensor<2> {
             cols
         );
 
-        let strides = self.strides();
-        Tensor::matrix_with_data(
-            1,
-            cols,
-            strides,
-            self.offset() + index * strides[0],
-            self.data(),
-        )
+        B::row(self, index)
     }
 
-    pub fn col(&self, index: usize) -> Tensor<2> {
+    pub fn col(&self, index: usize) -> Tensor<2, T, B> {
         let &[rows, cols] = self.shape();
         assert!(
             index < cols,
@@ -31,10 +30,10 @@ impl Tensor<2> {
             rows,
             cols
         );
-        Tensor::matrix_with_data(rows, 1, self.strides(), self.offset() + index, self.data())
+        B::col(self, index)
     }
 
-    pub fn diag(&self) -> Tensor<1> {
+    pub fn diag(&self) -> Tensor<1, T, B> {
         let &[rows, cols] = self.shape();
         assert!(
             rows == cols,
@@ -42,13 +41,14 @@ impl Tensor<2> {
             rows,
             cols
         );
-        let new_stride = self.strides()[0] + 1;
-        Tensor::vector_with_data(rows, new_stride, self.offset(), self.data())
+        B::diag(self)
     }
-}
 
-impl Tensor<2> {
-    pub fn submatrix(&self, row_index: impl TensorIndex, col_index: impl TensorIndex) -> Tensor<2> {
+    pub fn submatrix(
+        &self,
+        row_index: impl TensorIndex,
+        col_index: impl TensorIndex,
+    ) -> Tensor<2, T, B> {
         let &[rows, cols] = self.shape();
 
         let (row_start, row_end) = row_index.bound();
@@ -95,14 +95,6 @@ impl Tensor<2> {
             cols
         );
 
-        let strides = self.strides();
-        let offset = self.offset();
-        Tensor::matrix_with_data(
-            row_end - row_start,
-            col_end - col_start,
-            strides,
-            offset + row_start * strides[0] + col_start,
-            self.data(),
-        )
+        B::submatrix(self, row_index, col_index)
     }
 }

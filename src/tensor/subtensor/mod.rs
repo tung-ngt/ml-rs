@@ -1,5 +1,6 @@
 pub mod squeeze;
 pub mod submatrix;
+#[allow(clippy::module_inception)]
 pub mod subtensor;
 pub mod subvector;
 

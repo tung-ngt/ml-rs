@@ -1,12 +1,15 @@
-use super::TensorIndex;
-use crate::tensor::Tensor;
+use crate::{
+    backend::tensor::subtensor::SubTensor,
+    tensor::{datatype::DataType, subtensor::TensorIndex, Tensor},
+};
 
-impl<const NO_DIMENSIONS: usize> Tensor<NO_DIMENSIONS> {
-    pub fn subtensor(&self, indices: &[impl TensorIndex; NO_DIMENSIONS]) -> Tensor<NO_DIMENSIONS> {
+impl<const D: usize, T, B> Tensor<D, T, B>
+where
+    T: DataType,
+    B: SubTensor,
+{
+    pub fn subtensor(&self, indices: &[impl TensorIndex; D]) -> Tensor<D, T, B> {
         let shape = self.shape();
-
-        let mut indices_bounds = [(0, 0); NO_DIMENSIONS];
-        let mut new_shape = [0; NO_DIMENSIONS];
         for i in 0..shape.len() {
             let (start, end) = indices[i].bound();
             let start = start.unwrap_or(0);
@@ -29,19 +32,8 @@ impl<const NO_DIMENSIONS: usize> Tensor<NO_DIMENSIONS> {
                 end,
                 shape
             );
-
-            indices_bounds[i].0 = start;
-            indices_bounds[i].1 = end;
-            new_shape[i] = end - start;
         }
 
-        let strides = self.strides();
-        let offset = self.offset();
-
-        let new_offset = strides
-            .iter()
-            .zip(indices_bounds)
-            .fold(offset, |acc, (&stride, bound)| acc + stride * bound.0);
-        Tensor::with_data(&new_shape, strides, new_offset, self.data())
+        B::subtensor(self, indices)
     }
 }

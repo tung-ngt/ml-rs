@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::{
     backend::{cpu::CPU, tensor::display::TensorDisplay},
-    tensor::temp::{datatype::DataType, Tensor},
+    tensor::{datatype::DataType, Tensor},
 };
 
 impl TensorDisplay for CPU {
